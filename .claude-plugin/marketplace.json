@@ -1,0 +1,13 @@
+{
+  "name": "mindvault",
+  "owner": { "name": "Marc Perez", "url": "https://github.com/Perezmarc" },
+  "description": "Marketplace for the Mindvault second-brain plugin.",
+  "plugins": [
+    {
+      "name": "mindvault",
+      "source": "./",
+      "description": "A second brain in a private Git repo of Markdown notes, kept structured by Claude.",
+      "category": "productivity"
+    }
+  ]
+}

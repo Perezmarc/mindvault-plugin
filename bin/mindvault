@@ -1,0 +1,4 @@
+#!/bin/sh
+# Put on PATH by Claude Code while the mindvault plugin is enabled.
+here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+exec python3 "$here/../tools/mindvault.py" "$@"

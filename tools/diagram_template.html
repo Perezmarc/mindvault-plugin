@@ -1,0 +1,445 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mind map</title>
+<!-- Template for tools/diagram.py. The generated copy is views/diagram.html. -->
+<style>
+:root {
+  --bg: #f7f6f3; --panel: #ffffff; --ink: #1f1f1d; --muted: #6b6a66; --line: #d9d7d0;
+  --edge: #b9b6ad; --xlink: #8a7fd1; --focus: #1f1f1d;
+  --root: #1f1f1d; --area: #2f6fdb; --project: #1a9a73; --decision: #c47a12; --hub: #77746b;
+  --person: #c2477a; --idea: #8a5cd6; --resource: #3a8fa8;
+  --task: #5d8a3a; --waiting: #d08a1e; --question: #c47a12; --concern: #c9463d;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #161615; --panel: #1f1f1d; --ink: #ecebe7; --muted: #a09e97; --line: #34332f;
+    --edge: #4a4944; --xlink: #a99ff0; --focus: #ecebe7; --root: #ecebe7; --hub: #9a978e;
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink);
+  font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+#app { display: grid; grid-template-columns: 1fr 340px; grid-template-rows: auto 1fr; height: 100%; }
+header { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+  padding: 10px 16px; border-bottom: 1px solid var(--line); background: var(--panel); }
+header h1 { font-size: 15px; margin: 0 12px 0 0; }
+#crumbs { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; color: var(--muted); flex: 1; min-width: 0; }
+#crumbs button { border: 0; background: none; color: var(--ink); padding: 2px 4px; border-radius: 4px; }
+#crumbs button:hover { background: var(--bg); }
+.tools { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+button, input { font: inherit; color: inherit; }
+.tools button { border: 1px solid var(--line); background: var(--panel); border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+.tools button:hover { border-color: var(--muted); }
+.tools button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.search { position: relative; }
+.search input { border: 1px solid var(--line); background: var(--bg); border-radius: 6px; padding: 4px 10px; width: 200px; }
+#results { position: absolute; top: 110%; right: 0; width: 320px; max-height: 320px; overflow: auto; z-index: 5;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.15); display: none; }
+#results button { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 6px 10px; cursor: pointer; }
+#results button:hover, #results button.active { background: var(--bg); }
+#stage { position: relative; overflow: hidden; }
+svg { width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+svg.dragging { cursor: grabbing; }
+.edge { stroke: var(--edge); stroke-width: 1.4; fill: none; }
+.xlink { stroke: var(--xlink); stroke-width: 1.2; stroke-dasharray: 4 4; fill: none; opacity: .7; }
+.node { cursor: pointer; }
+.node circle.body { stroke: var(--bg); stroke-width: 2; }
+.node.dim { opacity: .45; }
+.node.selected circle.body { stroke: var(--focus); stroke-width: 3; }
+.node .ring { fill: none; stroke-width: 2; stroke-dasharray: 3 3; }
+.node text { fill: var(--ink); paint-order: stroke; stroke: var(--bg); stroke-width: 4px; stroke-linejoin: round; pointer-events: none; }
+.node text.count { fill: #fff; stroke: none; font-size: 10px; font-weight: 600; }
+.legend { position: absolute; left: 12px; bottom: 12px; background: var(--panel); border: 1px solid var(--line);
+  border-radius: 8px; padding: 8px 10px; font-size: 12px; color: var(--muted); display: grid; grid-template-columns: repeat(2, auto); gap: 2px 14px; }
+.legend span::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; background: var(--c); }
+.hint { position: absolute; right: 12px; bottom: 12px; font-size: 12px; color: var(--muted); text-align: right; }
+aside { border-left: 1px solid var(--line); background: var(--panel); overflow: auto; padding: 16px; }
+aside h2 { margin: 0 0 6px; font-size: 18px; line-height: 1.3; }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 10px; }
+.chip { font-size: 11px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+.chip.kind { color: #fff; border-color: transparent; background: var(--c); }
+aside .label { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 14px 0 4px; }
+aside ul { list-style: none; padding: 0; margin: 0; }
+aside li button { display: flex; gap: 8px; align-items: baseline; width: 100%; text-align: left; border: 0; background: none;
+  padding: 4px 6px; border-radius: 6px; cursor: pointer; }
+aside li button:hover { background: var(--bg); }
+aside li button::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--c); transform: translateY(-1px); }
+aside code { font-size: 12px; color: var(--muted); word-break: break-all; }
+.next { border-left: 3px solid var(--project); padding: 4px 8px; background: var(--bg); border-radius: 4px; }
+.empty { color: var(--muted); }
+@media (max-width: 760px) {
+  #app { grid-template-columns: 1fr; grid-template-rows: auto 60vh auto; }
+  aside { border-left: 0; border-top: 1px solid var(--line); }
+  .search input { width: 140px; }
+  .legend, .hint { display: none; }
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>Mind map</h1>
+    <nav id="crumbs" aria-label="Focus path"></nav>
+    <div class="tools">
+      <div class="search">
+        <input id="q" type="search" placeholder="Search…" autocomplete="off" aria-label="Search notes and tasks">
+        <div id="results" role="listbox"></div>
+      </div>
+      <button id="up" title="Focus the parent (Backspace)">Up</button>
+      <button id="expand" title="Expand everything under the focus">Expand all</button>
+      <button id="collapse" title="Show one level under the focus">Collapse</button>
+      <button id="items" aria-pressed="true" title="Show tasks, open decisions and concerns">Tasks</button>
+      <button id="xlinks" aria-pressed="true" title="Show links between notes">Links</button>
+      <button id="fit" title="Fit to screen (F)">Fit</button>
+    </div>
+  </header>
+  <div id="stage">
+    <svg id="svg"><g id="viewport"><g id="edges"></g><g id="nodes"></g></g></svg>
+    <div class="legend" id="legend"></div>
+    <div class="hint" id="hint"></div>
+  </div>
+  <aside id="panel"></aside>
+</div>
+<script>
+const GRAPH = /*__GRAPH__*/null;
+const KINDS = {
+  root: "Mind", area: "Area", project: "Project", decision: "Decision", hub: "Group",
+  person: "Person", idea: "Idea", resource: "Resource",
+  task: "Task", waiting: "Waiting on", question: "Open decision", concern: "Concern",
+};
+const ITEM_KINDS = new Set(["task", "waiting", "question", "concern"]);
+const DIM_STATUS = new Set(["paused", "waiting", "dormant", "inactive", "dropped", "done", "outdated"]);
+const css = getComputedStyle(document.documentElement);
+const color = k => css.getPropertyValue("--" + (KINDS[k] ? k : "hub")).trim();
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+// ---- model -------------------------------------------------------------
+const byId = new Map(GRAPH.nodes.map(n => [n.id, { ...n, children: [] }]));
+for (const n of byId.values()) if (n.parent && byId.has(n.parent)) byId.get(n.parent).children.push(n);
+const depth = n => (n.parent ? depth(byId.get(n.parent)) + 1 : 0);
+for (const n of byId.values()) n.depth = depth(n);
+const ancestors = n => { const out = []; while (n.parent) { n = byId.get(n.parent); out.unshift(n); } return out; };
+const backlinks = new Map();
+for (const l of GRAPH.links) {
+  if (!backlinks.has(l.target)) backlinks.set(l.target, []);
+  backlinks.get(l.target).push(l.source);
+}
+const outlinks = id => GRAPH.links.filter(l => l.source === id).map(l => l.target);
+
+const state = {
+  focus: "root", selected: "root", expanded: new Set(["root"]),
+  showItems: true, showLinks: true,
+};
+const kids = n => n.children.filter(c => state.showItems || !ITEM_KINDS.has(c.kind));
+const hiddenCount = n => { let c = 0; for (const k of kids(n)) c += 1 + hiddenCount(k); return c; };
+
+function visibleNodes() {
+  const out = [];
+  const walk = n => { out.push(n); if (state.expanded.has(n.id)) kids(n).forEach(walk); };
+  walk(byId.get(state.focus));
+  return out;
+}
+
+// ---- layout: a small force simulation seeded with a radial tree ---------
+const pos = new Map();    // id -> {x, y} as drawn
+const target = new Map(); // id -> {x, y, a} from the layout
+function radius(n) {
+  if (n.id === state.focus) return 20;
+  if (ITEM_KINDS.has(n.kind)) return 6;
+  return Math.max(8, 16 - 3 * (n.depth - byId.get(state.focus).depth));
+}
+// Radial tree: the focus sits in the centre, each level of detail is a ring
+// further out, and every branch gets an angle in proportion to its leaves.
+function layout(nodes) {
+  const focus = byId.get(state.focus), ids = new Set(nodes.map(n => n.id));
+  const shown = n => kids(n).filter(c => ids.has(c.id));
+  const weight = new Map();
+  const w = n => { const c = shown(n); const v = c.length ? c.reduce((s, k) => s + w(k), 0) : 1; weight.set(n.id, v); return v; };
+  const leaves = w(focus);
+  const maxDepth = Math.max(1, ...nodes.map(n => n.depth - focus.depth));
+  const outer = Math.max(maxDepth * 210, leaves * 30 / (2 * Math.PI));
+  const place = (n, a0, a1) => {
+    const d = n.depth - focus.depth, r = d ? outer * d / maxDepth : 0, a = (a0 + a1) / 2;
+    target.set(n.id, { x: Math.cos(a) * r, y: Math.sin(a) * r, a: d ? a : null });
+    let s = a0;
+    for (const c of shown(n)) { const span = (a1 - a0) * weight.get(c.id) / weight.get(n.id); place(c, s, s + span); s += span; }
+  };
+  place(focus, -Math.PI / 2, 1.5 * Math.PI);
+  for (const n of nodes) if (!pos.has(n.id)) {
+    const p = n.parent && pos.get(n.parent);
+    pos.set(n.id, p ? { ...p } : { x: 0, y: 0 });
+  }
+}
+function step() {
+  let moving = false;
+  for (const n of current.nodes) {
+    const p = pos.get(n.id), t = target.get(n.id);
+    const dx = t.x - p.x, dy = t.y - p.y;
+    if (Math.abs(dx) + Math.abs(dy) > 0.3) { p.x += dx * 0.16; p.y += dy * 0.16; moving = true; } else { p.x = t.x; p.y = t.y; }
+  }
+  return moving;
+}
+
+// ---- rendering ---------------------------------------------------------
+const svg = document.getElementById("svg");
+const vp = document.getElementById("viewport");
+const gEdges = document.getElementById("edges");
+const gNodes = document.getElementById("nodes");
+const NS = "http://www.w3.org/2000/svg";
+let view = { x: 0, y: 0, k: 1 };
+let autoFit = true; // follow the layout until the person pans or zooms
+let current = { nodes: [], edges: [] };
+const els = new Map();
+
+function applyView() { vp.setAttribute("transform", `translate(${view.x},${view.y}) scale(${view.k})`); }
+function fitTarget() {
+  if (!current.nodes.length) return;
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  for (const n of current.nodes) { // include each label, which sits left or right of its dot
+    const t = target.get(n.id), r = radius(n);
+    const text = label(n).length + (n.due ? 15 : 0);
+    const width = r + 8 + text * (n.id === state.focus ? 15 : ITEM_KINDS.has(n.kind) ? 11.5 : 13) * 0.56;
+    const left = t.a !== null && Math.cos(t.a) < -0.01;
+    minX = Math.min(minX, left ? t.x - width : t.x - r); maxX = Math.max(maxX, left ? t.x + r : t.x + width);
+    minY = Math.min(minY, t.y - 14); maxY = Math.max(maxY, t.y + 14);
+  }
+  minX -= 24; maxX += 24; minY -= 24; maxY += 24;
+  const { width, height } = svg.getBoundingClientRect();
+  const k = Math.min(1.6, width / (maxX - minX), height / (maxY - minY));
+  return { k, x: width / 2 - k * (minX + maxX) / 2, y: height / 2 - k * (minY + maxY) / 2 };
+}
+function fit() { autoFit = true; }
+
+function label(n) {
+  const max = ITEM_KINDS.has(n.kind) ? 42 : 30;
+  return n.label.length > max ? n.label.slice(0, max - 1) + "…" : n.label;
+}
+
+function render() {
+  const nodes = visibleNodes();
+  const ids = new Set(nodes.map(n => n.id));
+  layout(nodes);
+  const edges = nodes.filter(n => n.id !== state.focus).map(n => ({ s: byId.get(n.parent), t: n, tree: true }));
+  if (state.showLinks)
+    for (const l of GRAPH.links) if (ids.has(l.source) && ids.has(l.target))
+      edges.push({ s: byId.get(l.source), t: byId.get(l.target), tree: false });
+  current = { nodes, edges };
+
+  gEdges.replaceChildren(...edges.map(e => {
+    const p = document.createElementNS(NS, e.tree ? "line" : "path");
+    p.setAttribute("class", e.tree ? "edge" : "xlink"); e.el = p; return p;
+  }));
+  for (const [id, el] of els) if (!ids.has(id)) { el.remove(); els.delete(id); }
+  for (const n of nodes) {
+    let g = els.get(n.id);
+    if (!g) {
+      g = document.createElementNS(NS, "g");
+      g.addEventListener("pointerdown", ev => ev.stopPropagation());
+      g.addEventListener("click", ev => { ev.stopPropagation(); onClick(n); });
+      g.addEventListener("dblclick", ev => { ev.stopPropagation(); setFocus(n.id); });
+      els.set(n.id, g);
+    }
+    const r = radius(n), hidden = state.expanded.has(n.id) ? 0 : hiddenCount(n);
+    const dim = DIM_STATUS.has(n.status) || n.kind === "waiting";
+    g.setAttribute("class", "node" + (dim ? " dim" : "") + (n.id === state.selected ? " selected" : ""));
+    const t = target.get(n.id), left = t.a !== null && Math.cos(t.a) < -0.01;
+    const fontSize = n.id === state.focus ? 15 : ITEM_KINDS.has(n.kind) ? 11.5 : 13;
+    g.innerHTML =
+      (n.priority === "high" ? `<circle class="ring" r="${r + 5}" stroke="${color(n.kind)}"></circle>` : "") +
+      `<circle class="body" r="${r}" fill="${color(n.kind)}"></circle>` +
+      (hidden ? `<text class="count" text-anchor="middle" dy="3.5">${hidden > 99 ? "99+" : hidden}</text>` : "") +
+      `<text x="${left ? -(r + 6) : r + 6}" text-anchor="${left ? "end" : "start"}" dy="4" font-size="${fontSize}" font-weight="${ITEM_KINDS.has(n.kind) ? 400 : 600}">${esc(label(n))}${n.due ? " · 📅 " + esc(n.due) : ""}</text>` +
+      `<title>${esc(n.label)}</title>`;
+    gNodes.appendChild(g);
+  }
+  autoFit = true;
+  renderCrumbs(); renderPanel();
+}
+
+function draw() {
+  const moving = step();
+  if (autoFit) {
+    const t = fitTarget();
+    if (t) { const e = 0.12; view = { x: view.x + (t.x - view.x) * e, y: view.y + (t.y - view.y) * e, k: view.k + (t.k - view.k) * e }; applyView(); }
+    if (!moving && t && Math.abs(t.k - view.k) < 0.001) autoFit = false;
+  }
+  for (const e of current.edges) {
+    const a = pos.get(e.s.id), b = pos.get(e.t.id);
+    if (e.tree) {
+      e.el.setAttribute("x1", a.x); e.el.setAttribute("y1", a.y);
+      e.el.setAttribute("x2", b.x); e.el.setAttribute("y2", b.y);
+    } else { // bend cross-links towards the centre so they do not hide tree edges
+      e.el.setAttribute("d", `M${a.x},${a.y} Q${(a.x + b.x) / 4},${(a.y + b.y) / 4} ${b.x},${b.y}`);
+    }
+  }
+  for (const n of current.nodes) {
+    const p = pos.get(n.id);
+    els.get(n.id).setAttribute("transform", `translate(${p.x},${p.y})`);
+  }
+  requestAnimationFrame(draw);
+}
+
+// ---- interaction -------------------------------------------------------
+function onClick(n) {
+  state.selected = n.id;
+  if (kids(n).length && n.id !== state.focus) {
+    if (state.expanded.has(n.id)) collapseUnder(n); else state.expanded.add(n.id);
+  }
+  render();
+}
+function collapseUnder(n) { state.expanded.delete(n.id); n.children.forEach(collapseUnder); }
+function setFocus(id, select = true) {
+  const n = byId.get(id);
+  state.focus = id; state.expanded.add(id);
+  if (select) state.selected = id;
+  if (!kids(n).length && n.parent) { state.focus = n.parent; state.expanded.add(n.parent); }
+  render();
+}
+function reveal(id) {
+  const n = byId.get(id);
+  const chain = ancestors(n);
+  const focus = byId.get(state.focus);
+  if (!(n.id === focus.id || chain.includes(focus))) state.focus = "root";
+  chain.forEach(a => state.expanded.add(a.id));
+  if (ITEM_KINDS.has(n.kind)) state.showItems = true, syncToggles();
+  state.selected = id; render();
+}
+function expandAll() {
+  const walk = n => { state.expanded.add(n.id); kids(n).forEach(walk); };
+  walk(byId.get(state.focus)); render();
+}
+
+function renderCrumbs() {
+  const chain = [...ancestors(byId.get(state.focus)), byId.get(state.focus)];
+  document.getElementById("crumbs").innerHTML = chain.map((n, i) =>
+    (i ? "<span>›</span>" : "") + `<button data-id="${esc(n.id)}">${esc(n.label)}</button>`).join("");
+  document.getElementById("up").disabled = state.focus === "root";
+}
+document.getElementById("crumbs").addEventListener("click", e => {
+  const id = e.target.closest("button")?.dataset.id; if (id) setFocus(id);
+});
+
+function itemList(ids) {
+  return ids.length ? "<ul>" + ids.map(id => {
+    const n = byId.get(id);
+    return `<li><button data-id="${esc(id)}" style="--c:${color(n.kind)}">${esc(n.label)}${n.due ? " · 📅 " + esc(n.due) : ""}</button></li>`;
+  }).join("") + "</ul>" : `<div class="empty">None</div>`;
+}
+function renderPanel() {
+  const n = byId.get(state.selected);
+  const chips = [`<span class="chip kind" style="--c:${color(n.kind)}">${KINDS[n.kind] || n.kind}</span>`];
+  for (const v of [n.status, n.priority && n.priority + " priority", n.updated && "updated " + n.updated])
+    if (v) chips.push(`<span class="chip">${esc(v)}</span>`);
+  const groups = {};
+  for (const c of n.children) (groups[c.kind] ||= []).push(c.id);
+  const order = ["area", "project", "decision", "person", "idea", "resource", "hub", "task", "waiting", "question", "concern"];
+  const plural = { area: "Areas", project: "Projects", decision: "Decisions", person: "People", idea: "Ideas",
+    resource: "Resources", hub: "Groups", task: "Tasks", waiting: "Waiting on", question: "Open decisions", concern: "Concerns" };
+  let html = `<h2>${esc(n.label)}</h2><div class="chips">${chips.join("")}</div>`;
+  if (n.summary) html += `<div>${esc(n.summary)}</div>`;
+  if (n.next_action) html += `<div class="label">Next action</div><div class="next">${esc(n.next_action)}</div>`;
+  if (n.due) html += `<div class="label">Due</div><div>📅 ${esc(n.due)}</div>`;
+  for (const k of order) if (groups[k]) html += `<div class="label">${plural[k]} (${groups[k].length})</div>` + itemList(groups[k]);
+  const out = outlinks(n.id), back = backlinks.get(n.id) || [];
+  if (out.length) html += `<div class="label">Links to</div>` + itemList(out);
+  if (back.length) html += `<div class="label">Linked from</div>` + itemList(back);
+  if (n.parent) html += `<div class="label">Part of</div>` + itemList([n.parent]);
+  if (n.path) html += `<div class="label">File</div><code>${esc(n.path)}</code>`;
+  if (kids(n).length && n.id !== state.focus) html += `<div class="label"></div><div class="tools"><button data-focus="${esc(n.id)}">Focus on this</button></div>`;
+  if (n.id === "root") html += `<div class="label">Vault</div><div>${GRAPH.nodes.filter(x => x.updated).length} notes · ${GRAPH.inbox} dump(s) waiting in inbox · generated ${esc(GRAPH.generated)}</div>`;
+  document.getElementById("panel").innerHTML = html;
+}
+document.getElementById("panel").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.focus) setFocus(b.dataset.focus); else if (b.dataset.id) reveal(b.dataset.id);
+});
+
+// search
+const q = document.getElementById("q"), results = document.getElementById("results");
+let hits = [], active = 0;
+function search() {
+  const term = q.value.trim().toLowerCase();
+  hits = term ? [...byId.values()].filter(n => (n.label + " " + (n.summary || "")).toLowerCase().includes(term)).slice(0, 30) : [];
+  active = 0;
+  results.style.display = hits.length ? "block" : "none";
+  results.innerHTML = hits.map((n, i) =>
+    `<button data-id="${esc(n.id)}" class="${i === active ? "active" : ""}"><span class="chip kind" style="--c:${color(n.kind)}">${KINDS[n.kind] || n.kind}</span> ${esc(n.label)}</button>`).join("");
+}
+function pick(id) { q.value = ""; search(); q.blur(); reveal(id); }
+q.addEventListener("input", search);
+q.addEventListener("keydown", e => {
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); active = (active + (e.key === "ArrowDown" ? 1 : hits.length - 1)) % (hits.length || 1);
+    [...results.children].forEach((b, i) => b.classList.toggle("active", i === active)); }
+  if (e.key === "Enter" && hits[active]) pick(hits[active].id);
+  if (e.key === "Escape") { q.value = ""; search(); q.blur(); }
+});
+results.addEventListener("click", e => { const id = e.target.closest("button")?.dataset.id; if (id) pick(id); });
+
+// toolbar
+function syncToggles() {
+  document.getElementById("items").setAttribute("aria-pressed", state.showItems);
+  document.getElementById("xlinks").setAttribute("aria-pressed", state.showLinks);
+}
+document.getElementById("up").onclick = () => { const f = byId.get(state.focus); if (f.parent) setFocus(f.parent); };
+document.getElementById("expand").onclick = expandAll;
+document.getElementById("collapse").onclick = () => { collapseUnder(byId.get(state.focus)); state.expanded.add(state.focus); render(); };
+document.getElementById("items").onclick = () => { state.showItems = !state.showItems; syncToggles(); render(); };
+document.getElementById("xlinks").onclick = () => { state.showLinks = !state.showLinks; syncToggles(); render(); };
+document.getElementById("fit").onclick = () => fit();
+document.addEventListener("keydown", e => {
+  if (e.target === q) return;
+  if (e.key === "/") { e.preventDefault(); q.focus(); }
+  if (e.key === "f" || e.key === "F") fit();
+  if (e.key === "Backspace") { const f = byId.get(state.focus); if (f.parent) setFocus(f.parent); }
+  if (e.key === "Enter" && state.selected) setFocus(state.selected);
+});
+
+// pan, zoom and drag
+let pan = null;
+const touches = new Map(); // pointerId -> {x, y}, for pinch zoom on phones
+let pinch = null;
+function zoomAt(mx, my, k) {
+  k = Math.min(4, Math.max(0.2, k));
+  view.x = mx - (mx - view.x) * k / view.k; view.y = my - (my - view.y) * k / view.k; view.k = k; applyView();
+}
+svg.addEventListener("pointerdown", ev => {
+  touches.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+  if (touches.size === 2) { const [a, b] = [...touches.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), k: view.k }; pan = null; return; }
+  pan = { x: ev.clientX - view.x, y: ev.clientY - view.y }; svg.classList.add("dragging");
+});
+window.addEventListener("pointermove", ev => {
+  if (touches.has(ev.pointerId)) touches.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+  if (pinch && touches.size === 2) {
+    const [a, b] = [...touches.values()], r = svg.getBoundingClientRect();
+    autoFit = false;
+    zoomAt((a.x + b.x) / 2 - r.left, (a.y + b.y) / 2 - r.top, pinch.k * Math.hypot(a.x - b.x, a.y - b.y) / pinch.d);
+  } else if (pan) {
+    autoFit = false; view.x = ev.clientX - pan.x; view.y = ev.clientY - pan.y; applyView();
+  }
+});
+for (const t of ["pointerup", "pointercancel"]) window.addEventListener(t, ev => { touches.delete(ev.pointerId); if (touches.size < 2) pinch = null; pan = null; svg.classList.remove("dragging"); });
+svg.addEventListener("wheel", ev => {
+  ev.preventDefault(); autoFit = false;
+  const r = svg.getBoundingClientRect(), mx = ev.clientX - r.left, my = ev.clientY - r.top;
+  zoomAt(mx, my, view.k * Math.exp(-ev.deltaY * 0.0015));
+}, { passive: false });
+
+// legend and start
+document.getElementById("legend").innerHTML = ["area", "project", "decision", "person", "idea", "resource", "task", "waiting", "question", "concern"]
+  .map(k => `<span style="--c:${color(k)}">${KINDS[k]}</span>`).join("");
+document.getElementById("hint").innerHTML = "Click: open or close · Double-click or Enter: focus<br>Drag: pan · Scroll: zoom · / search · F fit · ⌫ up";
+for (const n of byId.get("root").children) if (n.kind === "area") state.expanded.add(n.id);
+if (GRAPH.focus && byId.has(GRAPH.focus)) {
+  const f = byId.get(GRAPH.focus);
+  state.focus = state.selected = f.id; state.expanded.add(f.id); kids(f).forEach(c => state.expanded.add(c.id));
+}
+const { width, height } = svg.getBoundingClientRect();
+view = { x: width / 2, y: height / 2, k: 1 }; applyView();
+render();
+requestAnimationFrame(draw);
+</script>
+</body>
+</html>

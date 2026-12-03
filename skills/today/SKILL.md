@@ -1,0 +1,38 @@
+---
+name: today
+description: Use when the owner asks what to do today, for their priorities, or for their daily brief ("what should I do today", "today", "priorities"). Writes views/today.md with at most 3 priorities, then pushes.
+---
+
+# today: at most three priorities
+
+1. Work from the vault root (the folder with `.mindvault.json`). If the SessionStart hook did not report a pull, `git pull --rebase`. Then `mindvault build` so `views/tasks.md` and `views/waiting.md` are current.
+2. Read `INDEX.md`, `views/tasks.md` and `views/waiting.md`. Open a project or area note only when you need context to choose.
+3. Pick **at most 3** priorities, scoring in this order:
+   1. Due today or overdue (`📅`).
+   2. Unblocks other things or other people (a call, a booking, a reply).
+   3. Short and removes a recurring worry (`### Concerns`).
+   4. Advances a `priority: high` project.
+4. Write `views/today.md`:
+
+```markdown
+---
+type: view
+generated: YYYY-MM-DD
+---
+# Today, YYYY-MM-DD
+
+## Top 3
+1. <task> ([[projects/x]])
+2. ...
+3. ...
+
+## If there is time
+- (at most 3 items)
+
+## Waiting on others
+- <who>: <what> ([[projects/x]])
+```
+
+5. Do not change task text in project notes; `today.md` only points at them.
+6. `git add -A && git commit -m "today: YYYY-MM-DD" && git push`.
+7. Reply to the owner in their language with the three priorities and nothing else.
