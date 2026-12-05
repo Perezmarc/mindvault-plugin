@@ -32,7 +32,7 @@ archive/
 
 | Say | Skill | What happens |
 |---|---|---|
-| "dump: …" or just paste your thoughts | `dump` | Saves the text verbatim in `inbox/`, pushes, then always runs `process-dump` |
+| "dump: …", "mind dump: …" | `dump` (alias `/mindvault:mind-dump`) | Saves the text verbatim in `inbox/`, pushes, then always runs `process-dump` |
 | (automatic) | `process-dump` | Files every dump in `inbox/` into the right notes, no duplicates |
 | "what should I do today" | `today` | At most 3 priorities in `views/today.md` |
 | "my tasks", "backlog" | `inbox` | Every open task ranked in tiers in `views/inbox.md` |

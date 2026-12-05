@@ -1,6 +1,6 @@
 ---
 name: dump
-description: Saves text to the owner's mindvault ONLY when they explicitly ask for it: they invoke /mindvault:dump, or they say they are dictating to or saving in their vault ("te lo dicto", "te dicto", "para mi vault", "mi mind vault", "guárdalo en el vault", "dump"). Never use it for ordinary conversation, questions or requests, even when they contain tasks or ideas. Saves verbatim to inbox/, then runs process-dump.
+description: Saves text to the owner's mindvault ONLY when they explicitly ask for it: they invoke /mindvault:dump, or they say they are dictating to or saving in their vault ("mind dump", "te lo dicto", "te dicto", "para mi vault", "mi mind vault", "guárdalo en el vault", "dump"). Never use it for ordinary conversation, questions or requests, even when they contain tasks or ideas. Saves verbatim to inbox/, then runs process-dump.
 argument-hint: "[your thoughts]"
 ---
 

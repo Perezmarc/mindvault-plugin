@@ -210,7 +210,7 @@ The structure is meant to change. Keep it consistent:
 Plugin skills are namespaced: `/mindvault:<skill>`. Claude also picks them up from plain requests.
 
 - `init`: create a new vault, or adopt an existing one.
-- `dump`: capture a thought verbatim in `inbox/`, then always run `process-dump`. Only on explicit request (`/mindvault:dump`, "te lo dicto", "mi vault"); ordinary conversation is never saved.
+- `dump` (alias `mind-dump`): capture a thought verbatim in `inbox/`, then always run `process-dump`. Only on explicit request (`/mindvault:dump`, "te lo dicto", "mi vault"); ordinary conversation is never saved.
 - `process-dump`: file every dump waiting in `inbox/` into the knowledge layer. Called by `dump`; rarely called by hand.
 - `today`: write `views/today.md` with at most 3 priorities.
 - `inbox`: write `views/inbox.md` with every open task ranked in tiers.
@@ -227,6 +227,7 @@ Plugin skills are namespaced: `/mindvault:<skill>`. Claude also picks them up fr
 
 ## Structure changelog
 
+- 2026-12-05: plugin v0.1.2. Skill `mind-dump`, an alias of `dump`.
 - 2026-12-05: plugin v0.1.1. Skills trigger only on explicit vault requests; `dump` never saves ordinary conversation.
 - 2026-12-03: plugin v0.1.0. Schema v1 moved out of the vault into the mindvault plugin. Vaults are content-only with `.mindvault.json`; tools run as `mindvault <command>`. Skills: init, dump (always followed by process-dump), process-dump, today, inbox, roadmap, iterate, diagram, review. Areas carry a `**Direction:**` line.
 - 2026-12-03: v1. Layers (raw, knowledge, derived, system, archive); typed notes; PARA folders plus `people/` and `ideas/`; derived `views/`.
