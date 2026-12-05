@@ -1,6 +1,6 @@
 ---
 name: dump
-description: Saves text to the owner's mindvault ONLY when they explicitly ask for it: they invoke /mindvault:dump, or they say they are dictating to or saving in their vault ("mind dump", "te lo dicto", "te dicto", "para mi vault", "mi mind vault", "guárdalo en el vault", "dump"). Never use it for ordinary conversation, questions or requests, even when they contain tasks or ideas. Saves verbatim to inbox/, then runs process-dump.
+description: Saves text to the owner's mindvault ONLY when they explicitly ask for it: they invoke /mindvault:dump, or they say they are dictating to or saving in their vault ("mindump", "mind dump", "te lo dicto", "te dicto", "para mi vault", "mi mind vault", "guárdalo en el vault", "dump"). Never use it for ordinary conversation, questions or requests, even when they contain tasks or ideas. Saves verbatim to inbox/, then runs process-dump.
 argument-hint: "[your thoughts]"
 ---
 
@@ -32,7 +32,7 @@ MINDVAULT_EOF
 
 It prints the new path, `inbox/YYYY-MM-DD-HHMM.md`, named in the owner's timezone. Never edit an existing dump, and never translate, summarise or tag the raw text.
 
-If `$ARGUMENTS` is empty and the message has no text to save, skip to step 4: the owner wants the inbox processed.
+If `$ARGUMENTS` is empty and the message has no text to save, save nothing: show the menu in `${CLAUDE_PLUGIN_ROOT}/skills/mindvault/SKILL.md` instead.
 
 ## 3. Save it
 

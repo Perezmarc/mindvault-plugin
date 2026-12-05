@@ -1,7 +1,7 @@
 {
   "name": "mindvault",
   "displayName": "Mindvault",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "A second brain in a private Git repo of Markdown notes. Dump thoughts in any language; Claude files them into typed, deduplicated notes and keeps your tasks, priorities and roadmap current.",
   "author": { "name": "Marc Perez", "url": "https://github.com/Perezmarc" },
   "homepage": "https://github.com/Perezmarc/mindvault-plugin",
