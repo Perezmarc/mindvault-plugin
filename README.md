@@ -88,3 +88,7 @@ Plugin-only changes (aliases, `init`, the hook, the `mindvault` command) are mad
 ## Limits
 
 Plugins run in Claude Code (CLI, desktop, Cowork). In plain claude.ai chat or the mobile app there are no plugins: there, upload the skills by hand or use a Claude Code session from your phone.
+
+## License
+
+MIT. See [LICENSE](LICENSE).

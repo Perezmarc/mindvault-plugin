@@ -9,6 +9,7 @@
   },
   "homepage": "https://github.com/Perezmarc/mindvault-plugin",
   "repository": "https://github.com/Perezmarc/mindvault-plugin",
+  "license": "MIT",
   "keywords": [
     "second-brain",
     "notes",
