@@ -6,24 +6,51 @@ A Claude Code plugin for keeping a second brain in a private Git repo of Markdow
 
 > **Two ways to use Mindvault.** This plugin is one. The other is [mindvault-framework](https://github.com/Perezmarc/mindvault-framework): the source of everything here, used directly as a Git upstream that each vault syncs from. Use the plugin if you work in Claude Code (CLI, desktop, Cowork) and want updates with no merges; use the framework if you want the skills inside the vault repo itself, for example to use them where plugins are not available. Both use the same notes, layout and `VAULT.md`, so a vault can move between them (see `/init`).
 
-## Install
+## Recommended setup
 
-In Claude Code (CLI, desktop or Cowork):
+One private GitHub repo holds your notes. A Claude project is connected to it, so you can dump and ask from any device, phone included, with the plugin always loaded.
 
+1. **Create a repo on GitHub.** An empty **private** repository, for example `you/mindvault-you` (no README, no license). Your notes never go in a public repo.
+2. **Create the vault in it.** On your computer, install the plugin in Claude Code (CLI, desktop or Cowork):
+
+   ```
+   /plugin marketplace add Perezmarc/mindvault-plugin
+   /plugin install mindvault@mindvault
+   ```
+
+   Clone the empty repo, open the folder in Claude Code and run `/init` (or say "set up my vault"). It asks your name, time zone and reply language, creates the vault and pushes it. See [What `/init` creates](#what-init-creates).
+3. **Create a project in Claude** for your vault, for example "Mind".
+4. **Connect the project to your repo:** in the project's settings, add the vault repository. Every session the project starts works on a clone of it.
+
+### On your phone
+
+Nothing to install on the phone. The Claude mobile app cannot install plugins, so the vault declares the plugin itself: `/init` writes `.claude/settings.json` with
+
+```json
+{
+  "extraKnownMarketplaces": {
+    "mindvault": { "source": { "source": "github", "repo": "Perezmarc/mindvault-plugin" } }
+  },
+  "enabledPlugins": { "mindvault@mindvault": true }
+}
 ```
-/plugin marketplace add Perezmarc/mindvault-plugin
-/plugin install mindvault@mindvault
-```
 
-Turn on auto-update for the `mindvault` marketplace under **Marketplaces** in `/plugin`, or update by hand with `/plugin marketplace update mindvault`.
+Claude Code sessions that run in the cloud read this file and install the plugin before they start. So open your project in the Claude app and write "te lo dicto: …" or `/mindump …`: the session clones the vault, loads the plugin, files the dump and pushes. Keep the file committed; if your vault predates it, copy it from [`templates/vault/claude-settings.json`](templates/vault/claude-settings.json) to `.claude/settings.json` and push.
 
-## Create a vault
+Alternatively, use Remote Control from the phone to drive a Claude Code session on your computer, where the plugin is already installed. That needs the computer on.
 
-Open an empty folder (or a new private repo) in Claude Code and say "set up my vault", or run `/init`. It asks your name, time zone and reply language, then creates:
+### Updates
+
+Turn on auto-update for the `mindvault` marketplace under **Marketplaces** in `/plugin`, or update by hand with `/plugin marketplace update mindvault`. Cloud sessions always install the current version.
+
+## What `/init` creates
+
+Open an empty folder (or a new private repo) in Claude Code and run `/init`. It asks your name, time zone and reply language, then creates:
 
 ```
 VAULT.md          owner, language, time zone, vault-only rules (same as the framework)
 CLAUDE.md         a pointer to the plugin
+.claude/settings.json   declares the plugin, so cloud and phone sessions load it
 .mindvault/       plugin.lock: plugin version that last wrote the vault
 inbox/ journal/   raw dumps, verbatim
 areas/ projects/ people/ ideas/ resources/   the knowledge layer
@@ -87,7 +114,7 @@ Plugin-only changes (aliases, `init`, the hook, the `mindvault` command) are mad
 
 ## Limits
 
-Plugins run in Claude Code (CLI, desktop, Cowork). In plain claude.ai chat or the mobile app there are no plugins: there, upload the skills by hand or use a Claude Code session from your phone.
+Plugins run in Claude Code (CLI, desktop, Cowork, and cloud sessions). Plain claude.ai chat has no plugins: there, upload the skills by hand, or use a project connected to the vault as in [On your phone](#on-your-phone).
 
 ## License
 

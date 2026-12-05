@@ -106,6 +106,14 @@ def cmd_init(a) -> int:
             text = (PLUGIN / "templates" / "vault" / src).read_text(encoding="utf-8")
             dst.write_text(text.replace("{{owner}}", owner), encoding="utf-8")
             created.append(name)
+    settings = root / ".claude" / "settings.json"
+    if not settings.exists():
+        # Declares the plugin in the vault itself, so every Claude Code session on
+        # this repo loads it, including cloud sessions started from a phone.
+        settings.parent.mkdir(exist_ok=True)
+        settings.write_text((PLUGIN / "templates" / "vault" / "claude-settings.json")
+                            .read_text(encoding="utf-8"), encoding="utf-8")
+        created.append(".claude/settings.json")
     roadmap = root / "areas" / "life-roadmap.md"
     if not roadmap.exists():
         text = render((PLUGIN / "templates" / "area.md").read_text(encoding="utf-8"))
