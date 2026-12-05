@@ -2,7 +2,7 @@
 name: roadmap
 description: Use when the owner explicitly asks for the big picture from their mindvault: vision, direction, where things are heading ("roadmap del vault", "hacia dónde vamos según mi vault"). Synthesizes direction per area into views/roadmap.md, flags misalignment, then pushes. Never writes to the vault from ordinary conversation.
 ---
-<!-- Generated from mindvault-framework (e7c4456) by scripts/sync_framework.py. Edit the skill in the framework, not here. -->
+<!-- Generated from mindvault-framework (70e1cb5) by scripts/sync_framework.py. Edit the skill in the framework, not here. -->
 
 # roadmap: the big picture and where it is heading
 

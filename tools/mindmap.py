@@ -11,6 +11,12 @@ The map is a tree from broad to specific:
 Derived layer: the HTML is generated from the knowledge layer, never edited
 by hand, and never used as a source. Opened as a file it is a read-only map.
 
+With --export BRANCH it writes one self-contained HTML file with only that
+branch (a note and everything under it), to share with other people. Nothing
+outside the branch is included: no other notes, no cross-links leaving it, no
+inbox count. Note text is included without its `## Log`; --no-text leaves out
+note text entirely (titles, summaries, next actions and open items only).
+
 With --serve it runs on http://127.0.0.1:8765 and notes can be edited in the
 page: each save writes the note, runs lint and build, commits and pushes
 (see tools/mindmap_server.py).
@@ -19,6 +25,7 @@ import argparse
 import json
 import re
 import sys
+import tempfile
 from datetime import date
 from pathlib import Path
 
@@ -121,8 +128,18 @@ def main() -> None:
     ap.add_argument("--serve", action="store_true",
                     help="serve the map on http://127.0.0.1:8765 with editing, commit and push")
     ap.add_argument("--port", type=int, default=8765)
+    ap.add_argument("--export", metavar="BRANCH",
+                    help="write a shareable HTML of one branch only, such as projects/home-renovation")
+    ap.add_argument("--no-text", action="store_true",
+                    help="with --export: leave out note text, keep titles, summaries and open items")
     args = ap.parse_args()
     focus = args.focus.strip().strip("[]").removesuffix(".md")
+    if args.export:
+        branch = args.export.strip().strip("[]").removesuffix(".md")
+        out = Path(args.out) if args.out != str(ROOT / "views" / "mindmap.html") \
+            else Path(tempfile.gettempdir()) / f"mindmap-{branch.replace('/', '-')}.html"
+        export(branch, out, with_text=not args.no_text)
+        return
     if args.serve:
         import mindmap_server
         mindmap_server.serve(args.port, focus)
@@ -139,6 +156,58 @@ def render(focus: str = "root") -> str:
     data = json.dumps(graph, ensure_ascii=False).replace("</", "<\\/")
     template = (Path(__file__).resolve().parent / "mindmap_template.html").read_text(encoding="utf-8")
     return template.replace("/*__GRAPH__*/null", data), graph
+
+
+LOG_RE = re.compile(r"^## Log\s*$.*?(?=^## |\Z)", re.M | re.S)
+
+
+def branch_graph(branch: str, with_text: bool = True) -> dict:
+    """Return only `branch` and its descendants, re-rooted at the branch."""
+    graph = build_graph()
+    byid = {x["id"]: x for x in graph["nodes"]}
+    if branch not in byid or branch == "root":
+        raise ValueError(f"mindmap: no note called {branch}")
+    children = {}
+    for x in graph["nodes"]:
+        children.setdefault(x["parent"], []).append(x["id"])
+    keep, todo = [], [branch]
+    while todo:
+        nid = todo.pop()
+        keep.append(nid)
+        todo.extend(children.get(nid, []))
+    ids = set(keep)
+    rename = lambda i: "root" if i == branch else i  # noqa: E731
+    nodes = []
+    for x in graph["nodes"]:
+        if x["id"] not in ids:
+            continue
+        x = dict(x, id=rename(x["id"]), parent=None if x["id"] == branch else rename(x["parent"]))
+        for private in ("path", "file", "line"):
+            x.pop(private, None)
+        if "source" in x:
+            if with_text:
+                body = re.sub(r"^---\n.*?\n---\n?", "", x["source"], flags=re.S)
+                x["source"] = LOG_RE.sub("", body).rstrip() + "\n"
+            else:
+                x["source"] = ""
+        nodes.append(x)
+    links = [dict(source=rename(l["source"]), target=rename(l["target"]))
+             for l in graph["links"] if l["source"] in ids and l["target"] in ids]
+    return {"generated": graph["generated"], "inbox": 0, "shared": True,
+            "focus": "root", "nodes": nodes, "links": links}
+
+
+def export(branch: str, out: Path, with_text: bool = True) -> None:
+    try:
+        graph = branch_graph(branch, with_text)
+    except ValueError as e:
+        sys.exit(str(e))
+    data = json.dumps(graph, ensure_ascii=False).replace("</", "<\\/")
+    template = (Path(__file__).resolve().parent / "mindmap_template.html").read_text(encoding="utf-8")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(template.replace("/*__GRAPH__*/null", data), encoding="utf-8")
+    notes = sum(1 for x in graph["nodes"] if "updated" in x)
+    print(f"exported: {out} ({notes} notes, {len(graph['nodes'])} nodes)")
 
 
 def write(out: Path, focus: str = "root") -> None:

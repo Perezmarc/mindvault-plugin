@@ -2,7 +2,7 @@
 name: iterate
 description: Use when the owner explicitly asks to go deeper on one initiative that lives in their mindvault and save the answers there ("iterate X", "vamos a definir X en el vault"). Starts by agreeing the goal of the iteration, asks a few sharp questions per round, writes the answers into the note, then pushes. Never writes to the vault from ordinary conversation.
 ---
-<!-- Generated from mindvault-framework (e7c4456) by scripts/sync_framework.py. Edit the skill in the framework, not here. -->
+<!-- Generated from mindvault-framework (70e1cb5) by scripts/sync_framework.py. Edit the skill in the framework, not here. -->
 
 # iterate: sharpen one initiative through questions
 

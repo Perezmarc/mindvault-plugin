@@ -2,7 +2,7 @@
 name: review
 description: Use when the owner explicitly asks for a weekly review or a clean-up of their mindvault ("weekly review", "revisa el vault"). Closes finished work, merges duplicates, surfaces stale items, writes views/week.md. Never writes to the vault from ordinary conversation.
 ---
-<!-- Generated from mindvault-framework (e7c4456) by scripts/sync_framework.py. Edit the skill in the framework, not here. -->
+<!-- Generated from mindvault-framework (70e1cb5) by scripts/sync_framework.py. Edit the skill in the framework, not here. -->
 
 # review: weekly review and vault health
 

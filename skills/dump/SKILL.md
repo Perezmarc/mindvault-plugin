@@ -2,7 +2,7 @@
 name: dump
 description: Saves text to the owner's mindvault ONLY when they explicitly ask for it: they invoke the dump skill (/dump), or they say they are dictating to or saving in their vault ("te lo dicto", "te dicto", "para mi vault", "mi mind vault", "guárdalo en el vault", "dump:"). Never use it for ordinary conversation, questions or requests, even when they contain tasks or ideas. Saves the text verbatim to inbox/, pushes, then always runs process-dump to file it.
 ---
-<!-- Generated from mindvault-framework (e7c4456) by scripts/sync_framework.py. Edit the skill in the framework, not here. -->
+<!-- Generated from mindvault-framework (70e1cb5) by scripts/sync_framework.py. Edit the skill in the framework, not here. -->
 
 # dump: capture first, then always process
 

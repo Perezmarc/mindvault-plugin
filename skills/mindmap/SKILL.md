@@ -2,7 +2,7 @@
 name: mindmap
 description: Use when the owner explicitly asks to see, navigate or edit their mindvault as a map ("mindmap", "mind map del vault", "visualize my vault"). Builds views/mindmap.html, an interactive map from broad areas down to single tasks, or serves it live so they can edit notes in place. Never writes to the vault from ordinary conversation.
 ---
-<!-- Generated from mindvault-framework (e7c4456) by scripts/sync_framework.py. Edit the skill in the framework, not here. -->
+<!-- Generated from mindvault-framework (70e1cb5) by scripts/sync_framework.py. Edit the skill in the framework, not here. -->
 
 # mindmap: an interactive map of My mind
 
@@ -47,7 +47,25 @@ The committed `views/mindmap.html` always opens on the whole mind. Never commit 
 - **the owner wants to edit, or asks for the live map:** it has to run where their clone of the vault is. If this session can run commands on their computer (Remote Control), start `mindvault mindmap --serve` in their vault folder there. Otherwise give them that command in one line.
 - **the owner only wants to look:** if you can publish an HTML artifact in this session, publish the generated file (it is private by default) and give the owner the link. When you published the map before in this conversation, update the same artifact instead of making a new one. Otherwise point them to `views/mindmap.html`.
 
-## 4. Commit and push
+## Share a branch with other people
+
+When the owner asks to share or export one part of the map ("comparte la rama de la reforma", "export the van branch"):
+
+1. Find the note in `INDEX.md` (an area, project, idea or decision). If two fit, ask which.
+2. Export only that branch:
+
+```
+mindvault mindmap --export projects/home-renovation --out /tmp/mindmap-home-renovation.html
+```
+
+   The file is one self-contained HTML page with that note and everything under it. Nothing outside the branch goes in: no other notes, no cross-links leaving it, no inbox count, no file paths. Note text goes in without its `## Log`. If the owner wants only titles and open items, add `--no-text`.
+3. Tell the owner, before sharing, what the branch contains in one line (notes and number of items), so they can spot anything private. People named in tasks appear by their title.
+4. Deliver it:
+   - **If you can publish an HTML artifact in this session**, publish the exported file. Artifacts start private: tell the owner they can share it publicly from the artifact page on claude.ai. Never change who can see it yourself.
+   - **Otherwise** give the owner the local file (it opens in any browser and can be sent as an attachment). Inside a vault session without a shared folder, say where it is.
+5. The export is not part of the vault: never commit it.
+
+
 
 Only when the build changed derived files:
 
