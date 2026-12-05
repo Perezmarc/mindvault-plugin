@@ -2,9 +2,9 @@
 
 A Claude Code plugin for keeping a second brain in a private Git repo of Markdown notes. Dump thoughts in any language, however messy. Claude files every piece into typed, deduplicated notes (areas, projects, people, ideas, resources), and keeps your tasks, daily priorities, roadmap and an interactive mind map current.
 
-The plugin holds the framework: rules, skills, templates and tools. Each vault is a separate **private** repo with only your content, so framework updates reach every vault without merges.
+**The plugin packages [mindvault-framework](https://github.com/Perezmarc/mindvault-framework).** The framework is the single source of the rules, skills, templates and tools; this repo copies them automatically and adds only what a plugin needs (install, `init`, short aliases, the `mindvault` command and a session hook). Each vault is a separate **private** repo with only your notes and `VAULT.md`, so updates reach every vault without merges.
 
-> **Two ways to use Mindvault.** This plugin is one. The other is [mindvault-framework](https://github.com/Perezmarc/mindvault-framework): the same skills and structure kept as a Git upstream that each vault syncs from. Use the plugin if you work in Claude Code (CLI, desktop, Cowork) and want updates with no merges; use the framework if you want the skills inside the vault repo itself, for example to use them where plugins are not available. Both share the same note types and folder layout, so a vault can move between them.
+> **Two ways to use Mindvault.** This plugin is one. The other is [mindvault-framework](https://github.com/Perezmarc/mindvault-framework): the source of everything here, used directly as a Git upstream that each vault syncs from. Use the plugin if you work in Claude Code (CLI, desktop, Cowork) and want updates with no merges; use the framework if you want the skills inside the vault repo itself, for example to use them where plugins are not available. Both use the same notes, layout and `VAULT.md`, so a vault can move between them (see `/init`).
 
 ## Install
 
@@ -19,11 +19,12 @@ Turn on auto-update for the `mindvault` marketplace under **Marketplaces** in `/
 
 ## Create a vault
 
-Open an empty folder (or a new private repo) in Claude Code and say "set up my vault", or run `/init`. It asks your name, timezone and reply language, then creates:
+Open an empty folder (or a new private repo) in Claude Code and say "set up my vault", or run `/init`. It asks your name, time zone and reply language, then creates:
 
 ```
-.mindvault.json   owner, timezone, language, plugin version
-CLAUDE.md         local preferences only
+VAULT.md          owner, language, time zone, vault-only rules (same as the framework)
+CLAUDE.md         a pointer to the plugin
+.mindvault/       plugin.lock: plugin version that last wrote the vault
 inbox/ journal/   raw dumps, verbatim
 areas/ projects/ people/ ideas/ resources/   the knowledge layer
 views/ INDEX.md   generated
@@ -48,25 +49,41 @@ Every skill that changes the vault ends with `mindvault lint`, `mindvault build`
 | `/inbox` | "mis tareas del vault", "backlog" | Ranks every open task in tiers: Now, Next, Later, Waiting on others, Needs attention. | `views/inbox.md` |
 | `/roadmap` | "hacia dónde voy", "big picture" | Vision and direction per area, what moves each one, and drift, gaps and overload. Direction itself lives in `areas/life-roadmap` and each area's `**Direction:**` line. | `views/roadmap.md` |
 | `/iterate <topic>` | "vamos a definir X en el vault" | Rounds of at most 3 questions on one project, idea, area or decision; writes the answers into the note after every round. | that note, `journal/` |
-| `/diagram` | "enséñame el mapa" | Builds an interactive, offline mind map from areas down to single tasks, and shares it. | `views/diagram.html` |
+| `/mindmap` | "enséñame el mindmap" | Builds an interactive, offline mind map from areas down to single tasks, and shares it. | an HTML map in `views/` |
 | `/review` | "revisión semanal", "revisa el vault" | Weekly review: ticks finished work, archives done projects, merges duplicates, flags stale notes and old ideas. | notes, `archive/`, `views/week.md` |
 | `/init [folder]` | "crea mi vault" | Creates a content-only vault (asks name, timezone, language), or converts an old mindvault repo. | new vault |
 
 ## How it works
 
-- **Skills** live in `skills/`. Each is a procedure; the shared rules are in `reference/schema.md`.
-- **Tools**: the plugin puts a `mindvault` command on the PATH (`bin/mindvault` → `tools/mindvault.py`, Python 3.9+, no dependencies): `init`, `capture`, `close`, `template`, `lint`, `build`, `diagram`, `status`.
-- **SessionStart hook** (`hooks/hooks.json` → `scripts/session_start.py`): inside a vault it pulls the repo, warns if the installed plugin is older than the one that last wrote the vault, and tells Claude where the rules are and how many dumps are waiting. Outside a vault it does nothing.
-- **Templates** for each note type are in `templates/`; `templates/vault/` seeds a new vault.
+| Part | Source | Where |
+|---|---|---|
+| Rules | framework `CLAUDE.md` | `reference/schema.md`, after a short "Plugin mode" section that maps framework paths to the plugin |
+| Skills `dump`, `process-dump`, `today`, `inbox`, `roadmap`, `iterate`, `mindmap`, `review` | framework `.claude/skills/` | `skills/` (generated: do not edit) |
+| Templates | framework `templates/` | `templates/` |
+| Tools `lint`, `build`, `mindmap` (+ `--serve`) | framework `tools/` | `tools/`, run as `mindvault <tool>` |
+| Skills `init`, `mindump`, `mindvault` | plugin | `skills/` |
+| `mindvault` command | plugin | `bin/mindvault` → `tools/mindvault.py` (Python 3.9+, no dependencies) |
+| SessionStart hook | plugin | `hooks/hooks.json` → `scripts/session_start.py`: inside a vault it pulls the repo, warns if the plugin is outdated, and tells Claude where the rules are and how many dumps are waiting. Outside a vault it does nothing. |
+
+### Sync from the framework
+
+`scripts/sync_framework.py` copies the framework into the plugin, rewrites paths for plugin mode (`python3 tools/lint.py` becomes `mindvault lint`, `templates/x.md` becomes the plugin's copy, and so on), records the framework commit in `framework.lock`, and bumps the patch version so installed copies update.
+
+The [Sync from mindvault-framework](.github/workflows/sync-framework.yml) workflow runs it every hour and on demand (Actions → Run workflow), runs `scripts/smoke_test.py`, and pushes the result. So: **change a skill in the framework, and the plugin follows within the hour.** To make it immediate, the framework can send a `repository_dispatch` event of type `framework-updated` to this repo.
+
+Never edit the generated files here: the next sync overwrites them. If the framework changes in a way the plugin cannot adapt (for example a renamed tool), the sync fails loudly and nothing is pushed.
 
 ## Develop
 
 ```
+python3 scripts/sync_framework.py --source ../mindvault-framework   # sync from a local clone
+python3 scripts/sync_framework.py --check                            # is the plugin in sync?
+python3 scripts/smoke_test.py
 claude plugin validate .
-claude --plugin-dir . # try it locally in a vault folder
+claude --plugin-dir .                                                # try it in a vault folder
 ```
 
-Bump `version` in `.claude-plugin/plugin.json` on every release: installed copies only update when it changes. A schema change touches `reference/schema.md`, `templates/` and `tools/lint.py` together, plus a line in the schema's "Structure changelog".
+Plugin-only changes (aliases, `init`, the hook, the `mindvault` command) are made here; bump `version` in `.claude-plugin/plugin.json` by hand for those.
 
 ## Limits
 

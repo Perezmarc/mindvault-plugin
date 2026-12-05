@@ -1,59 +1,70 @@
-# mindvault schema
+# Plugin mode
 
-The rules every mindvault vault follows. It ships with the mindvault plugin, so every vault gets the same rules and updates arrive with the plugin. A vault's own `CLAUDE.md` holds only local preferences (owner, language, extra areas); where the two differ, the vault's `CLAUDE.md` wins.
+These rules come first. The schema below is **mindvault-framework's `CLAUDE.md`, copied unchanged**. The framework is the single source of the rules and skills; this plugin only packages them. In this vault they are delivered by the mindvault plugin instead of living in the vault, so read the schema with these substitutions:
 
-A vault is the owner's second brain and the **single source of truth** for everything on their mind: work, home, projects, ideas, people, and life direction. The owner dumps thoughts unstructured, from any device. Claude keeps the vault structured, deduplicated, current, and cheap to read.
+- **"`CLAUDE.md`" means this file.** The vault's own `CLAUDE.md`, if any, is only a pointer to the plugin.
+- **Tools:** where the schema says `python3 tools/<tool>.py <args>`, run `mindvault <tool> <args>` (for example `mindvault lint`, `mindvault build`). If `mindvault` is not on the PATH, run `python3 <plugin>/tools/mindvault.py <tool> <args>`; the session start context gives the plugin folder.
+- **Templates:** `templates/<type>.md` is `<plugin>/templates/<type>.md`, or print it with `mindvault template <type>`.
+- **Skills:** `.claude/skills/<name>/SKILL.md` is the plugin skill `<name>`, run as `/<name>` (or `/mindvault:<name>`).
+- **Framework and upstream:** a plugin vault has no `upstream` remote, no `.githooks/` and no framework files. Skip `git config core.hooksPath .githooks`. `tools/upstream.py sync` becomes `mindvault upstream sync`, which does nothing: framework updates arrive by updating the plugin (`/plugin marketplace update mindvault`).
+- **Session start:** the plugin's SessionStart hook already pulls the vault. If it reports a failed pull, fix that first.
+- **Vault settings:** `VAULT.md`, exactly as in the framework. A vault can move between the plugin and the framework: from the plugin to the framework with `python3 tools/upstream.py init` in a framework clone; from the framework to the plugin with the plugin's `init` skill.
+- **Changing the rules or skills:** change them in [mindvault-framework](https://github.com/Perezmarc/mindvault-framework), never in a vault and never in the plugin's copies. The plugin picks them up on its next sync.
 
-"The owner" is the `owner` in `.mindvault.json` at the vault root.
+---
 
-## Tools
+# mindvault: operating manual for Claude
 
-The plugin puts a `mindvault` command on the PATH. If it is missing, run `python3 <plugin>/tools/mindvault.py` with the same arguments (the session context gives the full path).
+A mindvault is a person's second brain and the **single source of truth** for everything on their mind: work, home, the projects they build, ideas, people, and life direction. The owner dumps thoughts unstructured, from any device. Your job is to keep the vault structured, deduplicated, current, and cheap to read.
 
-| Command | What it does |
-|---|---|
-| `mindvault capture` | Saves stdin verbatim as `inbox/YYYY-MM-DD-HHMM.md` in the owner's timezone; prints the path. `--journal` writes a processed dump to `journal/` instead. |
-| `mindvault close inbox/<file> <note> ...` | Moves a processed dump to `journal/YYYY/MM/`, sets `status: processed` and `routed_to`. |
-| `mindvault template <type>` | Prints the template for a note type, with today's date filled in. |
-| `mindvault lint` | Checks the vault against this schema. Exit 1 on errors. |
-| `mindvault build` | Regenerates `INDEX.md`, `views/tasks.md`, `views/waiting.md` and `views/diagram.html`. |
-| `mindvault diagram [--focus <note>] [--out <path>]` | Builds the interactive map. |
-| `mindvault status` | JSON: owner, timezone, inbox count, plugin versions. |
+This file is the schema. It defines the layout, note types, and rules. It is part of the **framework** and is the same in every vault.
+
+## Framework and vaults
+
+- **Framework** (`upstream`): the public `mindvault-framework` repository. It holds only the files listed in `.mindvault/framework.txt`: this file, `README.md`, `.claude/`, `.githooks/`, `templates/`, `tools/`. It never contains notes.
+- **Vault** (`origin`): one private repository per person. It has the framework as its `upstream` remote and owns everything else: the notes, the derived files, and `VAULT.md`.
+- **`VAULT.md`** holds this vault's owner, language, time zone and repository, plus vault-only rules that add to this file and win where they differ. Read it at the start of every session. "The owner" below means the person named there.
+- **Never edit framework files inside a vault.** `tools/upstream.py sync` overwrites them. Vault-only skills go in `.claude/skills/my-<name>/`, which sync never touches. To change the framework, change the framework repository; every vault picks it up on its next push.
+- **Never add notes to the framework repository.** Its pre-push hook (`tools/upstream.py framework-check`) refuses them.
+- **Before every push, sync the framework:** `python3 tools/upstream.py sync`. The `.githooks/pre-push` hook enforces it: if `upstream` has moved, it syncs, commits, and stops the push so you push again. If `upstream` cannot be reached, the push goes ahead with a warning, so notes are never lost.
+- **New vault:** see `README.md` ("Create a vault").
 
 ## Language
 
 - **Everything in the vault is English**: folder names, file names, frontmatter keys and values, headings, tags, and every note Claude writes. Translate the owner's dumps into English when filing them.
-- The only exception is the raw dump text in `inbox/` and `journal/`, kept verbatim as the original source.
-- Reply to the owner in the language they write in (or the `language` in `.mindvault.json`).
+- The only exception is the raw dump text in `inbox/` and `journal/`, which is kept verbatim as the original source.
+- Reply to the owner in the language they write in.
 
 ## Session protocol
 
-At the start of every session the plugin's SessionStart hook pulls the vault. If it reports a failed pull, fix that first. Then:
+At the start of every session:
 
-1. Read `INDEX.md`. It has one line per note: type, status, summary, next action.
-2. Open only the notes the task needs. Never read whole folders "just in case". Never read `journal/` or `archive/` unless asked or needed for provenance.
+1. `git pull --rebase`, then `git config core.hooksPath .githooks` (enables the pre-push sync; the SessionStart hook in `.claude/settings.json` also does this).
+2. Read `VAULT.md`, then `INDEX.md`. `INDEX.md` has one line per note: type, status, summary, next action.
+3. Open only the notes the task needs. Never read whole folders "just in case". Never read `journal/` or `archive/` unless asked or needed for provenance.
 
 After any change:
 
-1. `mindvault lint`, then fix every ERROR.
-2. `mindvault build`.
-3. If the session context says the plugin is newer than the vault's record, set `plugin_version` in `.mindvault.json` to the installed version.
-4. `git add -A && git commit -m "<type>: <one-line summary>" && git push`. Use the types `dump`, `today`, `inbox`, `review`, `structure` or `edit`.
-5. If the push is rejected: `git pull --rebase`, then retry. **Never** force-push.
+1. `python3 tools/lint.py`, then fix every error.
+2. `python3 tools/build.py` (regenerates `INDEX.md` and `views/`).
+3. `git add -A && git commit -m "<type>: <one-line summary>"`. Use the types `dump`, `today`, `inbox`, `review`, `roadmap`, `iterate`, `structure` or `edit`.
+4. `python3 tools/upstream.py sync` (pulls framework updates and commits them, if any), then `git push`.
+5. If the push is rejected: `git pull --rebase`, then retry. If the pre-push hook says the framework was updated, push again. **Never** force-push.
 
-A change is not done until it is pushed. If the vault has no remote, commit and say the change is local only.
+A change is not done until it is pushed.
 
 ## Layers
+
+Each layer has one owner and one purpose.
 
 | Layer | Paths | Owner | Rule |
 |---|---|---|---|
 | Raw | `inbox/`, `journal/` | The owner writes, Claude moves | Verbatim source. Never edited after capture. |
 | Knowledge | `areas/`, `projects/`, `people/`, `ideas/`, `resources/` | Claude | Structured, deduplicated. Each fact has exactly one home. |
-| Derived | `INDEX.md`, `views/` | `mindvault build` and the view skills | Generated. Never edited by hand. Never a source. |
-| Local config | `CLAUDE.md`, `.mindvault.json` | The owner, with Claude | Owner preferences. |
+| Derived | `INDEX.md`, `views/` | `tools/build.py` | Generated. Never edited by hand. Never a source. |
+| System (framework) | `CLAUDE.md`, `README.md`, `.claude/`, `.githooks/`, `templates/`, `tools/`, `.mindvault/framework.txt` | Framework repository | Rules and tooling. Read-only inside a vault; synced from `upstream`. |
+| Vault settings | `VAULT.md`, `.mindvault/upstream.lock` | The owner, and `tools/upstream.py` | Owner, language, time zone, vault-only rules; last framework sync. |
 | Archive | `archive/` | Claude | Inactive knowledge, same layout as the knowledge layer. |
-
-Rules, skills, templates and tools are not in the vault: they come from the plugin.
 
 The raw layer is not duplication. It is the original source that knowledge notes are compiled from, like an inbox of receipts behind a ledger. "No duplicates" applies within the knowledge layer.
 
@@ -61,10 +72,10 @@ The raw layer is not duplication. It is the original source that knowledge notes
 
 ```
 <vault>/
-├── .mindvault.json        owner, timezone, language, plugin_version
-├── CLAUDE.md              local preferences only
+├── CLAUDE.md              framework: schema and rules (this file)
+├── VAULT.md               vault: owner, language, time zone, vault-only rules
 ├── INDEX.md               derived: map of every knowledge note, read first
-├── README.md              short human intro
+├── README.md              framework: human intro and how to create a vault
 ├── inbox/                 raw dumps waiting to be processed (one file per dump)
 ├── journal/YYYY/MM/       processed dumps, verbatim, with routing metadata
 ├── areas/                 ongoing responsibilities with no end date
@@ -72,17 +83,22 @@ The raw layer is not duplication. It is the original source that knowledge notes
 ├── people/                one note per person (or role, until the name is known)
 ├── ideas/                 uncommitted ideas: someday or maybe, explorations
 ├── resources/             stable reference knowledge on a topic
-├── views/                 derived: tasks, waiting, today, inbox, week, roadmap, diagram.html
-└── archive/               finished or dropped notes, mirroring the folders above
+├── views/                 derived: tasks.md, waiting.md, today.md, inbox.md, week.md, roadmap.md, mindmap.html
+├── archive/               finished or dropped notes, mirroring the folders above
+├── templates/             framework: one template per note type
+├── tools/                 framework: build.py, lint.py, mindmap.py (+ --serve to edit), upstream.py
+├── .githooks/             framework: pre-push sync with upstream
+├── .mindvault/            framework.txt (framework paths), upstream.lock (last sync)
+└── .claude/               framework: settings.json, skills/ (see "Skills")
 ```
 
 Keep nesting shallow, at most two levels below a top-level folder. Deep paths cost tokens and hide things.
 
 ### File naming
 
-- Lowercase kebab-case English slugs: `camper-van-repairs.md`, `kitchen-layout.md`.
-- Dumps are named `YYYY-MM-DD-HHMM.md` (24h, in the owner's `timezone` from `.mindvault.json`; `mindvault capture` names them for you).
-- Links are path-style without the extension: `[[projects/camper-van-repairs]]`, `[[people/plumber]]`.
+- Lowercase kebab-case English slugs: `home-renovation.md`, `kitchen-layout.md`.
+- Dumps are named `YYYY-MM-DD-HHMM.md` (24h, in the owner's time zone from `VAULT.md`).
+- Links are path-style without the extension: `[[projects/home-renovation]]`, `[[people/plumber]]`.
 
 ### When a note grows
 
@@ -94,8 +110,8 @@ Every knowledge note declares what it **is** with `type`. Type decides location,
 
 | type | Location | What it is | status values | Extra required fields |
 |---|---|---|---|---|
-| `area` | `areas/` | Ongoing responsibility: work, home, health, a vehicle, ventures, life roadmap | `active`, `dormant` | none |
-| `project` | `projects/` | Effort with a done state: "camper van repairs", "home renovation" | `active`, `waiting`, `paused`, `done`, `dropped` | `area`, `priority` |
+| `area` | `areas/` | Ongoing responsibility: work, home, health, ventures, life roadmap | `active`, `dormant` | none |
+| `project` | `projects/` | Effort with a done state: "home renovation", "find a new job" | `active`, `waiting`, `paused`, `done`, `dropped` | `area`, `priority` |
 | `decision` | sub-note under a project or area folder | One large decision with options and tradeoffs | `open`, `decided`, `dropped` | `parent` |
 | `person` | `people/` | Someone the owner deals with: tradespeople, colleagues, family | `active`, `inactive` | none |
 | `idea` | `ideas/` | Uncommitted idea: product, life, improvement | `seed`, `exploring`, `promoted`, `dropped` | none |
@@ -109,11 +125,11 @@ Small decisions stay inline in their project or area under `### Open decisions`.
 ```yaml
 ---
 type: project                      # see "Note types"
-title: Camper van repairs          # human title, English
+title: Home renovation             # human title, English
 summary: One line on what this is and why it exists.
 status: active
 priority: high | medium | low      # projects (required), areas (optional)
-area: "[[areas/camper-van]]"       # projects: the area they serve
+area: "[[areas/home]]"             # projects: the area they serve
 parent: "[[projects/x]]"           # sub-notes only
 next_action: One concrete physical action, or empty
 due: YYYY-MM-DD                    # optional
@@ -158,7 +174,7 @@ Stable facts: goals, constraints, specs, history that still matters.
 ```
 - [ ] Call the plumber to book a visit [[people/plumber]] 📅 2026-12-10
 - [ ] Get the electrician's quote #waiting [[people/electrician]]
-- [x] Measure the van interior ✅ 2026-12-03
+- [x] Measure the kitchen ✅ 2026-12-03
 ```
 
 - One line, starting with an imperative verb, concrete and physical ("Call", "Buy", "Send", "Decide between").
@@ -203,32 +219,35 @@ The structure is meant to change. Keep it consistent:
 - **Idea to project:** when the owner commits. Move `ideas/x.md` to `projects/x.md`, set `type: project` with `area` and `priority`, update links to the old path, and log it.
 - **Finish or drop:** set `status: done` or `dropped`, log the reason, then move the note to the same path under `archive/`.
 - **Rename or move:** update every link to the old path in the same commit (`grep -rl "old/path"`).
-- **Schema change** (new type, field, folder or rule): it belongs in the plugin, not in one vault. Change `reference/schema.md`, `templates/` and `tools/lint.py` in the plugin repo together, bump the plugin `version`, and add a line to "Structure changelog". A vault-only convention goes in that vault's `CLAUDE.md`.
+- **Schema change** (new type, field, folder or rule): make it in the framework repository: update this file, `templates/`, and `tools/lint.py` in the same commit, then add a line to "Structure changelog" below. Vault-only rules go in `VAULT.md` instead. Ask the owner first if the change reorganises existing notes.
 
 ## Skills
 
-Skills run as `/<skill>` (for example `/mindump`) or `/mindvault:<skill>` when another plugin uses the same name. Claude also picks them up from plain requests.
+Skills run only on an explicit vault request: the owner invokes the skill, or says they are dictating to or asking about their vault ("te lo dicto", "mi vault", "mi mind vault"; dictation may write "volt" or "bolt"). Ordinary conversation is never saved, even when it contains tasks or ideas. When unsure, ask once whether to save it in the vault.
 
-- `init`: create a new vault, or adopt an existing one.
-- `mindvault`: show what the plugin can do (`/mindvault`).
-- `dump` (alias `mindump`; alone it shows the menu): capture a thought verbatim in `inbox/`, then always run `process-dump`. Only on explicit request (`/mindvault:dump`, "te lo dicto", "mi vault"); ordinary conversation is never saved.
-- `process-dump`: file every dump waiting in `inbox/` into the knowledge layer. Called by `dump`; rarely called by hand.
-- `today`: write `views/today.md` with at most 3 priorities.
-- `inbox`: write `views/inbox.md` with every open task ranked in tiers.
-- `roadmap`: big-picture direction per area, written to `views/roadmap.md`. Direction lives in `areas/life-roadmap` and a `**Direction:**` line in each area's `## Context`.
-- `iterate`: go deeper on one initiative through rounds of questions.
-- `diagram`: build `views/diagram.html`, an interactive map from areas down to tasks.
-- `review`: weekly review and vault health.
+- `dump`: capture a thought verbatim in `inbox/`, then always run `process-dump`. Only on explicit request; ordinary conversation is never saved (`.claude/skills/dump/SKILL.md`)
+- `process-dump`: file every new dump in `inbox/` into the right notes; called by `dump`, rarely by hand (`.claude/skills/process-dump/SKILL.md`)
+- `today`: write `views/today.md` with at most 3 priorities (`.claude/skills/today/SKILL.md`)
+- `inbox`: write `views/inbox.md` with every open task ranked in tiers (`.claude/skills/inbox/SKILL.md`)
+- `review`: weekly review and vault health (`.claude/skills/review/SKILL.md`)
+- `roadmap`: big-picture vision and direction per area, written to `views/roadmap.md` (`.claude/skills/roadmap/SKILL.md`). Direction lives in `areas/life-roadmap` (overall) and a `**Direction:**` line in each area's `## Context`.
+- `iterate`: go deeper on one initiative through rounds of questions, starting from the goal of the iteration (`.claude/skills/iterate/SKILL.md`)
+- `mindmap`: build `views/mindmap.html`, an interactive map from broad areas down to tasks; `--serve` makes it editable, with each save linted, built, committed and pushed (`.claude/skills/mindmap/SKILL.md`)
 
 ## Style
 
 - Plain, direct English. No filler.
+- Code, comments and variable names in English.
 - When something clearly worries the owner, do not reduce it to a task. Record it, then look for the smallest concrete step that would reduce it.
 - Ask before deleting a note or rewriting one wholesale. Archiving is always allowed.
 
 ## Structure changelog
 
-- 2026-12-05: plugin v0.1.3. Short alias `/mindump` (replaces `mind-dump`) and `/mindvault` menu; `dump` or `mindump` with no text shows the menu.
-- 2026-12-05: plugin v0.1.1. Skills trigger only on explicit vault requests; `dump` never saves ordinary conversation.
-- 2026-12-03: plugin v0.1.0. Schema v1 moved out of the vault into the mindvault plugin. Vaults are content-only with `.mindvault.json`; tools run as `mindvault <command>`. Skills: init, dump (always followed by process-dump), process-dump, today, inbox, roadmap, iterate, diagram, review. Areas carry a `**Direction:**` line.
-- 2026-12-03: v1. Layers (raw, knowledge, derived, system, archive); typed notes; PARA folders plus `people/` and `ideas/`; derived `views/`.
+Newest first.
+
+- 2026-12-05: Skill `diagram` renamed to `mindmap`: `tools/mindmap.py`, `tools/mindmap_server.py`, `tools/mindmap_template.html`, `views/mindmap.html`. Vaults delete the old `views/diagram.html`.
+- 2026-12-05: Skills trigger only on explicit vault requests; `dump` never saves ordinary conversation and asks when unsure.
+- 2026-12-03: `mindmap` redesigned as a minimal mind map; `python3 tools/mindmap.py --serve` (`tools/mindmap_server.py`) edits notes from the map, and every save runs the after-change protocol and commits as `edit:`.
+- 2026-12-03: `iterate` starts by setting the goal of the iteration (launch, unblock next steps, clean up assumed solutions, or other), adds an "Assumed solutions" gap, and stops when the goal is reached.
+- 2026-12-03: v2, framework and vaults. This repository becomes the public framework (no notes); each person's vault is a private repository with the framework as `upstream`. Added `VAULT.md`, `.mindvault/framework.txt`, `tools/upstream.py` (sync, check, init, framework-check), `.githooks/pre-push`, `.claude/settings.json`. Skills: `dump` now captures and then always runs `process-dump`; added `process-dump`, `inbox`, `roadmap` (with `views/roadmap.md` and a `**Direction:**` line per area), `iterate`, and `mindmap` (`tools/mindmap.py`, `views/mindmap.html`, built by `tools/build.py`).
+- 2026-12-03: v1. Layers (raw, knowledge, derived, system, archive); typed notes; PARA folders plus `people/` and `ideas/`; derived `views/`; skills `dump`, `today`, `review`.

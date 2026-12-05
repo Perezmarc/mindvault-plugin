@@ -1,11 +1,12 @@
 ---
 name: roadmap
-description: Use when the owner explicitly asks for the big picture from their mindvault: vision, direction, where things are heading ("roadmap", "hacia dónde vamos"). Synthesizes direction per area into views/roadmap.md, flags misalignment, then pushes. Never writes to the vault from ordinary conversation.
+description: Use when the owner explicitly asks for the big picture from their mindvault: vision, direction, where things are heading ("roadmap del vault", "hacia dónde vamos según mi vault"). Synthesizes direction per area into views/roadmap.md, flags misalignment, then pushes. Never writes to the vault from ordinary conversation.
 ---
+<!-- Generated from mindvault-framework (e7c4456) by scripts/sync_framework.py. Edit the skill in the framework, not here. -->
 
 # roadmap: the big picture and where it is heading
 
-The rules live in the schema. This skill is the procedure. It answers "where is all of this going?", not "what do I do today" (`today`) or "is the vault tidy" (`review`).
+The rules live in the schema (`${CLAUDE_PLUGIN_ROOT}/reference/schema.md`). This skill is the procedure. It answers "where is all of this going?", not "what do I do today" (`today`) or "is the vault tidy" (`review`).
 
 **Where direction lives.** The vision is knowledge, so it has a single home in the knowledge layer, never in the view:
 
@@ -16,16 +17,16 @@ The rules live in the schema. This skill is the procedure. It answers "where is 
 
 ## 1. Sync and orient
 
-- Work from the vault root (the folder with `.mindvault.json`). If the SessionStart hook did not report a pull, `git pull --rebase`. Then `mindvault build`.
+- `git pull --rebase`, then `mindvault build`.
 - Read `INDEX.md`, then `areas/life-roadmap.md` and every active area note. Open project and idea notes only when their `summary` and `next_action` in `INDEX.md` are not enough to place them.
 
 ## 2. Capture new direction first (if any)
 
-If the owner's message states vision, goals or direction ("in two years I want...", "the van is for..."):
+If the owner's message states vision, goals or direction ("in two years I want...", "the house is for..."):
 
-1. Save it verbatim with `mindvault capture` (as in the `dump` skill, step 2).
+1. Save it verbatim as a dump in `inbox/` (see the `dump` skill, step 2).
 2. Write it in English in its single home (above). If a direction already exists, update it in place; the newer statement wins; add a `## Log` line with the date.
-3. Close the dump with `mindvault close inbox/<file>.md areas/<x> ...`, as `process-dump` does.
+3. Close the dump into `journal/` as the `dump` skill does.
 
 Never invent a vision, goal, horizon or date. If an area has no stated direction, leave it empty and ask (step 5).
 
@@ -85,14 +86,14 @@ Omit empty lines and sections, except `## Vision`.
 ## 6. Check, build, push
 
 ```
-mindvault lint             # fix every ERROR before continuing
+mindvault lint        # fix every ERROR before continuing
 mindvault build
 git add -A
 git commit -m "review: roadmap YYYY-MM-DD"
 git push                     # if rejected: git pull --rebase, retry; never --force
 ```
 
-## 7. Reply to the owner (owner's language, short)
+## 7. Reply to the owner (their language, short)
 
 - The vision in one or two lines, or that it is not stated yet.
 - One line per area: direction and the project that moves it most.

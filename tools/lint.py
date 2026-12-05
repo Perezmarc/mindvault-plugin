@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Check the vault against the schema in reference/schema.md (plugin).
+"""Check the vault against the schema in CLAUDE.md.
 
-Usage (inside a vault):  mindvault lint
+Usage (from the vault root):  python3 tools/lint.py
 Exit code 1 when there are errors. Warnings never fail.
 
 Errors: missing required fields, wrong type for the folder, invalid status or
@@ -17,8 +17,8 @@ from datetime import date, datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from vault import (CONFIG_NAME, KNOWLEDGE_DIRS, LINK_RE, ROOT, is_vault,  # noqa: E402
-                   iter_notes, link_target_exists)
+from vault import (KNOWLEDGE_DIRS, LINK_RE, ROOT, iter_notes,  # noqa: E402
+                   link_target_exists)
 
 FOLDER_TYPES = {
     "areas": {"area", "decision"},
@@ -63,9 +63,6 @@ def normalise(task: str) -> str:
 def main() -> int:
     errors, warnings = [], []
     open_tasks = defaultdict(list)
-    if not is_vault():
-        print(f"ERROR: {ROOT} is not a mindvault vault (no {CONFIG_NAME}); run the init skill")
-        return 1
 
     for n in iter_notes(KNOWLEDGE_DIRS):
         p, m = n.path.as_posix(), n.meta
@@ -120,8 +117,6 @@ def main() -> int:
 
     for d in ("inbox", "journal"):
         for path in sorted((ROOT / d).rglob("*.md")):
-            if path.name.lower() == "readme.md":
-                continue
             rel = path.relative_to(ROOT).as_posix()
             if not DUMP_NAME_RE.match(path.name):
                 errors.append(f"{rel}: dump name must be YYYY-MM-DD-HHMM.md")

@@ -1,41 +1,9 @@
-"""Shared helpers for reading a vault. Used by every mindvault tool.
-
-The tools live in the plugin; the vault is the content repo they act on.
-The vault root is $MINDVAULT_ROOT, or the nearest folder at or above the
-current directory that holds `.mindvault.json`.
-"""
-import json
-import os
+"""Shared helpers for reading the vault. Used by build.py and lint.py."""
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
-CONFIG_NAME = ".mindvault.json"
-
-
-def find_root(start=None) -> Path:
-    env = os.environ.get("MINDVAULT_ROOT")
-    if env:
-        return Path(env).expanduser().resolve()
-    here = Path(start or Path.cwd()).resolve()
-    for d in (here, *here.parents):
-        if (d / CONFIG_NAME).is_file():
-            return d
-    return here
-
-
-ROOT = find_root()
-
-
-def is_vault(root: Path = None) -> bool:
-    return ((root or ROOT) / CONFIG_NAME).is_file()
-
-
-def load_config(root: Path = None) -> dict:
-    try:
-        return json.loads(((root or ROOT) / CONFIG_NAME).read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return {}
+from _plugin import ROOT  # mindvault-plugin: the vault is the folder you are in, not the folder above tools/
 KNOWLEDGE_DIRS = ["areas", "projects", "people", "ideas", "resources"]
 RAW_DIRS = ["inbox", "journal"]
 

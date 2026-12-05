@@ -1,0 +1,661 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mind</title>
+<!-- Template for tools/mindmap.py. Generated copies: views/mindmap.html, or live via --serve. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #fafafa; --surface: #ffffff; --ink: #18181b; --ink-2: #52525b; --ink-3: #71717a;
+  --line: #e4e4e7; --edge: #d4d4d8; --accent: #2b59c3; --accent-soft: #e8eefb;
+  --wait: #b45309; --risk: #c2410c; --done: #a1a1aa;
+  --shadow: 0 1px 2px rgba(24,24,27,.04), 0 12px 32px -12px rgba(24,24,27,.14);
+  --sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --ease: cubic-bezier(.16, 1, .3, 1);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0c0c0e; --surface: #141417; --ink: #f4f4f5; --ink-2: #c4c4cc; --ink-3: #8b8b95;
+    --line: #26262b; --edge: #34343b; --accent: #7aa2ff; --accent-soft: #1a2442;
+    --wait: #f0a35c; --risk: #f38b5c; --done: #5b5b63;
+    --shadow: 0 1px 2px rgba(0,0,0,.4), 0 16px 40px -16px rgba(0,0,0,.7);
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--ink);
+  font: 15px/1.5 var(--sans); -webkit-font-smoothing: antialiased; }
+::selection { background: var(--accent-soft); color: var(--ink); }
+button, input, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+
+/* Canvas */
+#stage { position: fixed; inset: 0; }
+svg { width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; user-select: none; }
+svg.dragging { cursor: grabbing; }
+.edge { stroke: var(--edge); stroke-width: 1; fill: none; transition: stroke .2s; }
+.xlink { stroke: var(--accent); stroke-width: 1.25; stroke-dasharray: 3 4; fill: none; opacity: .8; }
+.node { cursor: pointer; }
+.node .dot { transition: r .3s var(--ease); fill: var(--ink); }
+.dot.hub { fill: var(--ink-3); }
+.dot.concern { fill: var(--risk); }
+.dot.task, .dot.waiting, .dot.question { fill: var(--bg); stroke: var(--ink-3); stroke-width: 1.5; }
+.dot.waiting { stroke: var(--wait); }
+.dot.question { stroke-dasharray: 2 2; }
+.node text { fill: var(--ink); paint-order: stroke; stroke: var(--bg); stroke-width: 5px; stroke-linejoin: round; pointer-events: none; }
+.node .more { fill: var(--ink-3); font-weight: 400; }
+.node.item text { fill: var(--ink-2); }
+.node.quiet { opacity: .5; }
+.node:hover text { fill: var(--accent); }
+.node.selected text { fill: var(--accent); }
+.node .halo { fill: var(--accent-soft); opacity: 0; transition: opacity .2s; }
+.node.selected .halo { opacity: 1; }
+
+/* Top bar: path on the left, search on the right */
+.top { position: fixed; top: 0; left: 0; right: 0; display: flex; align-items: center; justify-content: space-between;
+  gap: 16px; padding: 16px 20px; pointer-events: none; }
+.top > * { pointer-events: auto; }
+#crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; min-width: 0; font-size: 14px; }
+#crumbs button { border: 0; background: none; padding: 4px 6px; border-radius: 6px; color: var(--ink-3); }
+#crumbs button:last-child { color: var(--ink); font-weight: 500; }
+#crumbs button:hover { color: var(--ink); background: var(--surface); }
+#crumbs .sep { color: var(--line); }
+.search { position: relative; }
+.search input { width: 220px; height: 34px; padding: 0 34px 0 12px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--surface); transition: border-color .2s, width .3s var(--ease); }
+.search input:focus { outline: none; border-color: var(--accent); width: 280px; }
+.search kbd { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); font: 12px var(--mono);
+  color: var(--ink-3); border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; pointer-events: none; }
+.search input:focus + kbd { display: none; }
+#results { position: absolute; top: 40px; right: 0; width: 320px; max-height: 360px; overflow: auto; padding: 4px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow); display: none; }
+#results button { display: flex; justify-content: space-between; gap: 12px; width: 100%; text-align: left; border: 0;
+  background: none; padding: 8px 10px; border-radius: 6px; }
+#results button span:last-child { color: var(--ink-3); font-size: 13px; white-space: nowrap; }
+#results button.active { background: var(--accent-soft); }
+
+/* Note panel: the content is the point */
+#panel { position: fixed; top: 64px; right: 12px; bottom: 12px; width: min(460px, calc(100vw - 24px));
+  background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow);
+  display: flex; flex-direction: column; transform: translateX(calc(100% + 24px)); transition: transform .45s var(--ease); }
+#panel.open { transform: none; }
+.panel-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 12px 0 24px; }
+.meta { font-size: 13px; color: var(--ink-3); }
+.actions { display: flex; gap: 2px; }
+.ghost { border: 0; background: none; height: 32px; min-width: 32px; padding: 0 10px; border-radius: 8px; color: var(--ink-2);
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: 14px; }
+.ghost:hover { background: var(--bg); color: var(--ink); }
+.ghost:active { transform: scale(.97); }
+.ghost[aria-pressed="true"] { color: var(--accent); background: var(--accent-soft); }
+.ghost svg { width: 16px; height: 16px; stroke: currentColor; stroke-width: 1.5; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.panel-body { flex: 1; overflow: auto; padding: 8px 24px 32px; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+.panel-body h1 { font-size: 24px; line-height: 1.25; letter-spacing: -0.02em; font-weight: 600; margin: 4px 0 8px; text-wrap: balance; }
+.summary { color: var(--ink-2); margin: 0 0 20px; }
+.next { display: flex; gap: 10px; padding: 12px 14px; border-radius: 10px; background: var(--accent-soft); margin-bottom: 24px; }
+.next b { font-weight: 500; color: var(--accent); white-space: nowrap; }
+.doc h2 { font-size: 15px; font-weight: 600; margin: 28px 0 8px; }
+.doc h3 { font-size: 13px; font-weight: 500; color: var(--ink-3); margin: 20px 0 6px; }
+.doc p { margin: 0 0 8px; }
+.doc ul { list-style: none; margin: 0; padding: 0; }
+.doc li { position: relative; padding: 4px 0 4px 18px; }
+.doc li::before { content: ""; position: absolute; left: 4px; top: 14px; width: 4px; height: 4px; border-radius: 50%; background: var(--ink-3); }
+.doc li.task { padding-left: 28px; }
+.doc li.task::before { display: none; }
+.doc li.task input { position: absolute; left: 0; top: 7px; width: 16px; height: 16px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+.doc li.task.checked { color: var(--done); text-decoration: line-through; text-decoration-color: var(--line); }
+.doc .log li { color: var(--ink-3); font-size: 14px; }
+.doc a { color: var(--accent); text-decoration: none; cursor: pointer; }
+.doc a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.doc code { font: 13px var(--mono); }
+.tag { font-size: 12px; color: var(--wait); margin-left: 6px; }
+.due { font-size: 12px; color: var(--ink-3); margin-left: 6px; font-variant-numeric: tabular-nums; }
+.add { display: flex; gap: 8px; align-items: center; margin-top: 6px; }
+.add input { flex: 1; height: 34px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+.add input:focus { outline: none; border-color: var(--accent); }
+.children { margin-top: 28px; }
+.children button { display: flex; justify-content: space-between; width: 100%; border: 0; background: none; text-align: left;
+  padding: 8px 0; border-top: 1px solid var(--line); }
+.children button:hover span:first-child { color: var(--accent); }
+.children button span:last-child { color: var(--ink-3); font-size: 13px; }
+#editor { width: 100%; min-height: 60vh; border: 0; resize: none; padding: 0; background: none; outline: none;
+  font: 13.5px/1.7 var(--mono); color: var(--ink); tab-size: 2; caret-color: var(--accent); }
+.readonly { margin-top: 32px; font-size: 13px; color: var(--ink-3); }
+.readonly code { font: 12px var(--mono); }
+
+/* Save status: one quiet pill, always truthful */
+#status { position: fixed; left: 50%; bottom: 20px; transform: translate(-50%, 16px); opacity: 0; pointer-events: none;
+  display: flex; align-items: center; gap: 10px; padding: 8px 14px; border-radius: 999px; font-size: 13px;
+  background: var(--ink); color: var(--bg); transition: opacity .3s var(--ease), transform .3s var(--ease); white-space: nowrap; }
+#status.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+#status .pulse { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); animation: pulse 1s var(--ease) infinite alternate; }
+#status.ok .pulse { animation: none; background: #4ade80; }
+#status.err { background: var(--risk); color: #fff; white-space: normal; max-width: min(560px, calc(100vw - 32px)); }
+#status.err .pulse { display: none; }
+#status button { border: 0; background: none; color: inherit; text-decoration: underline; text-underline-offset: 3px; padding: 0; }
+@keyframes pulse { from { opacity: .35; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+@media (max-width: 760px) {
+  .top { padding: 12px; }
+  .search input, .search input:focus { width: 150px; }
+  .search kbd { display: none; }
+  #panel { top: auto; left: 8px; right: 8px; bottom: 8px; width: auto; height: 62vh; transform: translateY(calc(100% + 16px)); }
+}
+</style>
+</head>
+<body>
+<div id="stage"><svg id="svg" aria-label="Map of the vault"><g id="viewport"><g id="edges"></g><g id="nodes"></g></g></svg></div>
+<div class="top">
+  <nav id="crumbs" aria-label="Where you are"></nav>
+  <div class="search">
+    <input id="q" type="search" placeholder="Search" autocomplete="off" aria-label="Search notes and tasks">
+    <kbd>/</kbd>
+    <div id="results" role="listbox"></div>
+  </div>
+</div>
+<aside id="panel" aria-label="Note"></aside>
+<div id="status" role="status" aria-live="polite"></div>
+<script>
+let GRAPH = /*__GRAPH__*/null;
+const ITEMS = new Set(["task", "waiting", "question", "concern"]);
+const QUIET = new Set(["paused", "waiting", "dormant", "inactive", "dropped", "done", "outdated"]);
+const KIND = { area: "Area", project: "Project", decision: "Decision", person: "Person", idea: "Idea", resource: "Resource",
+  hub: "Group", task: "Task", waiting: "Waiting on", question: "Open decision", concern: "Concern", root: "" };
+const ICON = {
+  edit: '<svg viewBox="0 0 16 16"><path d="M10.5 2.5l3 3L6 13H3v-3z"/></svg>',
+  close: '<svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg>',
+};
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const today = () => new Date().toISOString().slice(0, 10);
+const fmtDate = d => { const t = new Date(d + "T12:00:00"); return isNaN(t) ? d : t.toLocaleDateString(undefined, { day: "numeric", month: "short" }); };
+const $ = id => document.getElementById(id);
+
+// ---- model ---------------------------------------------------------------
+let byId, titles;
+function index() {
+  byId = new Map(GRAPH.nodes.map(n => [n.id, { ...n, children: [] }]));
+  for (const n of byId.values()) if (n.parent && byId.has(n.parent)) byId.get(n.parent).children.push(n);
+  const depth = n => (n.parent && byId.has(n.parent) ? depth(byId.get(n.parent)) + 1 : 0);
+  for (const n of byId.values()) n.depth = depth(n);
+  titles = new Map([...byId.values()].filter(n => n.path).map(n => [n.id, n.label]));
+}
+index();
+const ancestors = n => { const out = []; while (n.parent && byId.has(n.parent)) { n = byId.get(n.parent); out.unshift(n); } return out; };
+const linksOf = id => GRAPH.links.filter(l => l.source === id || l.target === id);
+const noteOf = n => n && (n.path ? n : byId.get(n.parent));
+
+const state = { focus: "root", selected: null, expanded: new Set(["root"]), editing: false, writable: false };
+const visibleKids = n => n.children;
+const hiddenCount = n => n.children.reduce((s, c) => s + 1 + hiddenCount(c), 0);
+
+function visible() {
+  const out = [];
+  const walk = n => { out.push(n); if (state.expanded.has(n.id)) visibleKids(n).forEach(walk); };
+  walk(byId.get(state.focus));
+  return out;
+}
+
+// ---- layout: radial tree, focus in the centre, detail further out ----------
+const pos = new Map(), target = new Map();
+function layout(nodes) {
+  const focus = byId.get(state.focus), ids = new Set(nodes.map(n => n.id));
+  const shown = n => visibleKids(n).filter(c => ids.has(c.id));
+  const weight = new Map();
+  const w = n => { const c = shown(n); const x = c.length ? c.reduce((s, k) => s + w(k), 0) : 1; weight.set(n.id, x); return x; };
+  const leaves = w(focus);
+  const maxDepth = Math.max(1, ...nodes.map(n => n.depth - focus.depth));
+  const outer = Math.max(maxDepth * 200, leaves * 34 / (2 * Math.PI));
+  const place = (n, a0, a1) => {
+    const d = n.depth - focus.depth, r = d ? outer * d / maxDepth : 0, a = (a0 + a1) / 2;
+    target.set(n.id, { x: Math.cos(a) * r, y: Math.sin(a) * r, a: d ? a : null });
+    let s = a0;
+    for (const c of shown(n)) { const span = (a1 - a0) * weight.get(c.id) / weight.get(n.id); place(c, s, s + span); s += span; }
+  };
+  place(focus, -Math.PI / 2, 1.5 * Math.PI);
+  for (const n of nodes) if (!pos.has(n.id)) {
+    const p = n.parent && pos.get(n.parent);
+    pos.set(n.id, p ? { ...p } : { x: 0, y: 0 });
+  }
+}
+
+// ---- drawing -------------------------------------------------------------
+const svg = $("svg"), vp = $("viewport"), gEdges = $("edges"), gNodes = $("nodes");
+const NS = "http://www.w3.org/2000/svg";
+let view = { x: innerWidth / 2, y: innerHeight / 2, k: 1 }, autoFit = true, current = { nodes: [], edges: [] };
+const els = new Map();
+const applyView = () => vp.setAttribute("transform", `translate(${view.x},${view.y}) scale(${view.k})`);
+
+function radius(n) {
+  if (n.id === state.focus) return 7;
+  if (ITEMS.has(n.kind)) return 3;
+  return n.kind === "area" || n.kind === "hub" ? 5 : 4;
+}
+function fontSize(n) { return n.id === state.focus ? 17 : ITEMS.has(n.kind) ? 12.5 : 14; }
+function label(n) {
+  const max = ITEMS.has(n.kind) ? 44 : 32;
+  return n.label.length > max ? n.label.slice(0, max - 1) + "…" : n.label;
+}
+
+function viewportBox() {
+  const panel = $("panel").classList.contains("open") && innerWidth > 760 ? $("panel").offsetWidth + 24 : 0;
+  const sheet = $("panel").classList.contains("open") && innerWidth <= 760 ? $("panel").offsetHeight + 8 : 0;
+  return { left: 0, top: 64, width: innerWidth - panel, height: innerHeight - 64 - sheet };
+}
+function fitTarget() {
+  if (!current.nodes.length) return null;
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  for (const n of current.nodes) {
+    const t = target.get(n.id), r = radius(n);
+    const more = state.expanded.has(n.id) || !n.children.length ? 0 : 4;
+    const width = r + 10 + (label(n).length + more) * fontSize(n) * 0.55;
+    const left = t.a !== null && Math.cos(t.a) < -0.01;
+    x0 = Math.min(x0, left ? t.x - width : t.x - r); x1 = Math.max(x1, left ? t.x + r : t.x + width);
+    y0 = Math.min(y0, t.y - 16); y1 = Math.max(y1, t.y + 16);
+  }
+  const box = viewportBox(), pad = 32;
+  const k = Math.min(1.25, (box.width - pad * 2) / (x1 - x0), (box.height - pad * 2) / (y1 - y0));
+  return { k, x: box.left + box.width / 2 - k * (x0 + x1) / 2, y: box.top + box.height / 2 - k * (y0 + y1) / 2 };
+}
+
+function render() {
+  const nodes = visible(), ids = new Set(nodes.map(n => n.id));
+  layout(nodes);
+  const edges = nodes.filter(n => n.id !== state.focus).map(n => ({ s: byId.get(n.parent), t: n, tree: true }));
+  const sel = noteOf(state.selected && byId.get(state.selected));
+  if (sel) for (const l of linksOf(sel.id)) if (ids.has(l.source) && ids.has(l.target))
+    edges.push({ s: byId.get(l.source), t: byId.get(l.target), tree: false });
+  current = { nodes, edges };
+
+  gEdges.replaceChildren(...edges.map(e => {
+    const p = document.createElementNS(NS, e.tree ? "line" : "path");
+    p.setAttribute("class", e.tree ? "edge" : "xlink"); e.el = p; return p;
+  }));
+  for (const [id, el] of els) if (!ids.has(id)) { el.remove(); els.delete(id); }
+  for (const n of nodes) {
+    let g = els.get(n.id);
+    if (!g) {
+      g = document.createElementNS(NS, "g");
+      g.addEventListener("pointerdown", ev => ev.stopPropagation());
+      g.addEventListener("click", ev => { ev.stopPropagation(); onClick(byId.get(n.id)); });
+      g.addEventListener("dblclick", ev => { ev.stopPropagation(); setFocus(n.id); });
+      els.set(n.id, g);
+    }
+    const t = target.get(n.id), r = radius(n), left = t.a !== null && Math.cos(t.a) < -0.01;
+    const more = state.expanded.has(n.id) ? 0 : hiddenCount(n);
+    const quiet = QUIET.has(n.status);
+    g.setAttribute("class", `node${ITEMS.has(n.kind) ? " item" : ""}${quiet ? " quiet" : ""}${n.id === state.selected ? " selected" : ""}`);
+    const fs = fontSize(n), weight = ITEMS.has(n.kind) ? 400 : n.id === state.focus ? 600 : 500;
+    const due = n.due ? `<tspan class="more"> · ${esc(fmtDate(n.due))}</tspan>` : "";
+    const count = more ? `<tspan class="more"> ${more}</tspan>` : "";
+    g.innerHTML = `<circle class="halo" r="${r + 7}"></circle><circle class="dot ${["task", "waiting", "question", "concern", "hub"].includes(n.kind) ? n.kind : "note"}" r="${r}"></circle>` +
+      `<text x="${left ? -(r + 9) : r + 9}" text-anchor="${left ? "end" : "start"}" dy="0.34em" font-size="${fs}" font-weight="${weight}">` +
+      `${esc(label(n))}${due}${count}</text><title>${esc(n.label)}</title>`;
+    gNodes.appendChild(g);
+  }
+  autoFit = true;
+  renderCrumbs();
+}
+
+function frame() {
+  let moving = false;
+  for (const n of current.nodes) {
+    const p = pos.get(n.id), t = target.get(n.id), dx = t.x - p.x, dy = t.y - p.y;
+    if (Math.abs(dx) + Math.abs(dy) > 0.3) { p.x += dx * 0.14; p.y += dy * 0.14; moving = true; } else { p.x = t.x; p.y = t.y; }
+  }
+  if (autoFit) {
+    const t = fitTarget();
+    if (t) { const e = 0.12; view = { x: view.x + (t.x - view.x) * e, y: view.y + (t.y - view.y) * e, k: view.k + (t.k - view.k) * e }; applyView(); }
+    if (!moving && t && Math.abs(t.k - view.k) < 0.001 && Math.abs(t.x - view.x) < 0.5) autoFit = false;
+  }
+  for (const e of current.edges) {
+    const a = pos.get(e.s.id), b = pos.get(e.t.id);
+    if (e.tree) { e.el.setAttribute("x1", a.x); e.el.setAttribute("y1", a.y); e.el.setAttribute("x2", b.x); e.el.setAttribute("y2", b.y); }
+    else e.el.setAttribute("d", `M${a.x},${a.y} Q${(a.x + b.x) / 4},${(a.y + b.y) / 4} ${b.x},${b.y}`);
+  }
+  for (const n of current.nodes) { const p = pos.get(n.id); els.get(n.id).setAttribute("transform", `translate(${p.x},${p.y})`); }
+  requestAnimationFrame(frame);
+}
+
+// ---- navigation ----------------------------------------------------------
+// Clicking a branch drills into it; clicking a leaf, or the centre, opens it.
+function onClick(n) {
+  if (n.id === "root") { if (state.focus === "root") select(null); else setFocus("root"); return; }
+  if (n.children.length && n.id !== state.focus) setFocus(n.id);
+  else select(n.id);
+}
+function select(id) {
+  if (state.editing && state.selected !== id) leaveEdit();
+  state.selected = id; render(); renderPanel();
+}
+function setFocus(id) {
+  if (state.editing) leaveEdit();
+  const n = byId.get(id);
+  const f = n.children.length ? n : byId.get(n.parent);
+  state.focus = f.id;
+  state.expanded = new Set([f.id, ...f.children.map(c => c.id)]); // two levels: the branch and what is inside it
+  state.selected = id === "root" ? null : id;
+  render(); renderPanel();
+}
+function reveal(id) {
+  const n = byId.get(id); if (!n) return;
+  if (n.children.length) return setFocus(id);
+  setFocus(n.parent || "root"); select(id);
+}
+function renderCrumbs() {
+  const chain = [...ancestors(byId.get(state.focus)), byId.get(state.focus)];
+  $("crumbs").innerHTML = chain.map((n, i) => (i ? '<span class="sep">/</span>' : "") +
+    `<button data-id="${esc(n.id)}">${esc(n.id === "root" ? "Mind" : n.label)}</button>`).join("");
+}
+$("crumbs").addEventListener("click", e => { const id = e.target.closest("button")?.dataset.id; if (id) setFocus(id); });
+
+// ---- note panel ----------------------------------------------------------
+function splitSource(src) {
+  const m = /^---\n[\s\S]*?\n---\n?/.exec(src || "");
+  return m ? { head: m[0], body: src.slice(m[0].length), offset: m[0].split("\n").length - 1 } : { head: "", body: src || "", offset: 0 };
+}
+function inline(text) {
+  let s = esc(text);
+  s = s.replace(/\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|([^\]]*))?\]\]/g, (_, p, alias) => {
+    const id = p.trim(); return `<a data-id="${esc(id)}">${esc(alias || titles.get(id) || id.split("/").pop())}</a>`;
+  });
+  s = s.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/`([^`]+)`/g, "<code>$1</code>");
+  s = s.replace(/📅\s*(\d{4}-\d{2}-\d{2})/g, (_, d) => `<span class="due">${esc(fmtDate(d))}</span>`);
+  s = s.replace(/✅\s*\d{4}-\d{2}-\d{2}/g, "").replace(/#waiting\b/g, '<span class="tag">waiting</span>');
+  return s;
+}
+function renderDoc(n) {
+  const { body, offset } = splitSource(n.source);
+  const lines = body.split("\n");
+  let html = "", list = false, section = "", sub = "", skipNow = false, tasksEnd = null;
+  const close = () => { if (list) { html += "</ul>"; list = false; } };
+  lines.forEach((line, i) => {
+    const no = offset + i + 1;
+    let m;
+    if ((m = /^##\s+(.*)$/.exec(line))) {
+      close(); section = m[1].trim().toLowerCase(); sub = "";
+      skipNow = section === "now";
+      if (!skipNow) html += `<h2>${inline(m[1])}</h2>`;
+      return;
+    }
+    if ((m = /^###\s+(.*)$/.exec(line))) {
+      close(); sub = m[1].trim().toLowerCase();
+      html += `<h3>${inline(m[1])}</h3>`;
+      if (sub === "tasks") tasksEnd = "pending";
+      return;
+    }
+    if (/^\*\*Next action:\*\*/i.test(line)) return;
+    if ((m = /^\s*- \[( |x|X)\]\s+(.*)$/.exec(line))) {
+      if (!list) { html += `<ul class="${section === "log" ? "log" : ""}">`; list = true; }
+      const done = m[1] !== " ";
+      html += `<li class="task${done ? " checked" : ""}"><input type="checkbox" data-line="${no}" ${done ? "checked" : ""} ${state.writable ? "" : "disabled"} aria-label="Done">${inline(m[2])}</li>`;
+      if (sub === "tasks") tasksEnd = no;
+      return;
+    }
+    if ((m = /^\s*[-*]\s+(.*)$/.exec(line))) {
+      if (!list) { html += `<ul class="${section === "log" ? "log" : ""}">`; list = true; }
+      html += `<li>${inline(m[1])}</li>`; return;
+    }
+    if (!line.trim()) { close(); return; }
+    close(); html += `<p>${inline(line)}</p>`;
+  });
+  close();
+  return html;
+}
+function addTaskBox(n) {
+  if (!state.writable || !["project", "area"].includes(n.kind)) return "";
+  return `<form class="add" data-add><input name="task" aria-label="New task" placeholder="Add a task" autocomplete="off"><button class="ghost" type="submit">Add</button></form>`;
+}
+function renderPanel() {
+  const panel = $("panel");
+  const n = state.selected && byId.get(state.selected);
+  if (!n) { panel.classList.remove("open"); autoFit = true; return; }
+  panel.classList.add("open");
+  const note = noteOf(n);
+  const meta = [KIND[n.kind], n.status, n.priority && n.priority + " priority"].filter(Boolean).join(" · ");
+  const canEdit = state.writable && note?.path;
+  let head = `<div class="panel-head"><span class="meta">${esc(meta)}</span><div class="actions">` +
+    (canEdit ? `<button class="ghost" data-act="edit" aria-pressed="${state.editing}" title="Edit the file (E)">${ICON.edit}<span>${state.editing ? "Done" : "Edit"}</span></button>` : "") +
+    `<button class="ghost" data-act="close" title="Close (Esc)" aria-label="Close">${ICON.close}</button></div></div>`;
+  let body = "";
+  if (state.editing && note) {
+    body = `<textarea id="editor" spellcheck="false" aria-label="${esc(note.path)}"></textarea>`;
+  } else if (n.path) {
+    body = `<h1>${esc(n.label)}</h1>` + (n.summary ? `<p class="summary">${inline(n.summary)}</p>` : "") +
+      (n.next_action ? `<div class="next"><b>Next</b><span>${inline(n.next_action)}</span></div>` : "") +
+      `<div class="doc">${renderDoc(n)}</div>` + addTaskBox(n);
+  } else if (ITEMS.has(n.kind)) {
+    body = `<h1>${esc(n.label)}</h1>` + (n.due ? `<p class="summary">Due ${esc(fmtDate(n.due))}</p>` : "") +
+      `<div class="children"><button data-id="${esc(note.id)}"><span>${esc(note.label)}</span><span>Open note</span></button></div>`;
+  } else {
+    body = `<h1>${esc(n.label)}</h1>` + (n.summary ? `<p class="summary">${esc(n.summary)}</p>` : "");
+  }
+  if (!state.editing && n.path === undefined && n.children.length && !ITEMS.has(n.kind))
+    body += `<div class="children">${n.children.map(c => `<button data-id="${esc(c.id)}"><span>${esc(c.label)}</span><span>${esc(KIND[c.kind] || "")}</span></button>`).join("")}</div>`;
+  if (!state.writable && note?.path && !state.editing)
+    body += `<p class="readonly">Read-only copy. To edit, run <code>python3 tools/mindmap.py --serve</code> in the vault.</p>`;
+  panel.innerHTML = head + `<div class="panel-body">${body}</div>`;
+  if (state.editing && note) {
+    const ed = $("editor");
+    ed.value = draft.has(note.path) ? draft.get(note.path) : note.source;
+    autosize(ed); ed.focus();
+  }
+  autoFit = true;
+}
+$("panel").addEventListener("click", e => {
+  const a = e.target.closest("[data-act], [data-id]");
+  if (!a) return;
+  if (a.dataset.id) { e.preventDefault(); reveal(a.dataset.id); return; }
+  if (a.dataset.act === "close") select(null);
+  if (a.dataset.act === "edit") state.editing ? leaveEdit() : enterEdit();
+});
+$("panel").addEventListener("change", e => {
+  if (e.target.matches("input[type=checkbox][data-line]")) toggleTask(+e.target.dataset.line, e.target.checked);
+});
+$("panel").addEventListener("submit", e => {
+  e.preventDefault();
+  const input = e.target.querySelector("input"), text = input.value.trim();
+  if (text) { addTask(noteOf(byId.get(state.selected)), text); input.value = ""; }
+});
+$("panel").addEventListener("input", e => {
+  if (e.target.id !== "editor") return;
+  autosize(e.target);
+  const note = noteOf(byId.get(state.selected));
+  draft.set(note.path, e.target.value);
+  clearTimeout(idle); idle = setTimeout(() => queueSave(note.path), 1500);
+});
+$("panel").addEventListener("focusout", e => { if (e.target.id === "editor") flush(); });
+function autosize(el) { el.style.height = "auto"; el.style.height = el.scrollHeight + "px"; }
+function enterEdit() { state.editing = true; renderPanel(); }
+function leaveEdit() { flush(); state.editing = false; renderPanel(); }
+
+// ---- saving: write, check, build, commit, push --------------------------
+const draft = new Map();      // path -> text typed but not saved yet
+const bases = new Map();      // path -> sha1 of the text the page last saw on disk
+let idle = null, saving = false, pending = new Set();
+async function sha1(text) {
+  const buf = await crypto.subtle.digest("SHA-1", new TextEncoder().encode(text));
+  return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
+}
+function flush() {
+  clearTimeout(idle);
+  const note = state.selected && noteOf(byId.get(state.selected));
+  if (!note || !draft.has(note.path)) return;
+  if (draft.get(note.path) === GRAPH.nodes.find(x => x.path === note.path)?.source) { draft.delete(note.path); return; }
+  queueSave(note.path);
+}
+function queueSave(path) { pending.add(path); if (!saving) nextSave(); }
+const api = (url, opts = {}) => fetch(url, { ...opts, headers: { "X-Mindvault": "1", "Content-Type": "application/json", ...(opts.headers || {}) } });
+const STEP = { queued: "Saving", pull: "Syncing", write: "Saving", check: "Checking", build: "Building", commit: "Committing", push: "Pushing" };
+let hideTimer = null;
+function status(text, kind = "busy", action = "") {
+  const el = $("status");
+  clearTimeout(hideTimer);
+  el.className = "show " + (kind === "busy" ? "" : kind);
+  el.innerHTML = `<span class="pulse"></span><span>${esc(text)}</span>${action}`;
+  if (kind === "ok") hideTimer = setTimeout(() => el.classList.remove("show"), 2400);
+}
+async function nextSave() {
+  const path = pending.values().next().value;
+  if (!path) { saving = false; return; }
+  pending.delete(path); saving = true;
+  const note = [...byId.values()].find(n => n.path === path);
+  const content = draft.has(path) ? draft.get(path) : note.source;
+  const base = bases.get(path) || await sha1(GRAPH.nodes.find(x => x.path === path).source);
+  status("Saving");
+  try {
+    const res = await api("/api/save", { method: "POST", body: JSON.stringify({ path, content, base }) });
+    let job = await res.json();
+    if (!res.ok) throw new Error(job.error || "Save refused");
+    while (!job.done) {
+      status(STEP[job.step] || "Saving");
+      await new Promise(r => setTimeout(r, 300));
+      job = await (await api("/api/job/" + job.id)).json();
+    }
+    if (job.base) bases.set(path, job.base);
+    if (job.ok) {
+      if (draft.get(path) === content) draft.delete(path);
+      if (job.error) status(job.error, "err", ' <button data-retry>Retry</button>');
+      else if (job.unchanged) $("status").classList.remove("show");
+      else status(`Saved${job.sha ? " · " + job.sha : ""}`, "ok");
+      await refresh();
+    } else {
+      status(job.error || "Not saved", "err", ' <button data-retry>Retry</button>');
+      if (job.conflict) await refresh();
+      $("status").dataset.path = path;
+    }
+  } catch (err) {
+    status("Not saved: the local server is not reachable", "err", ' <button data-retry>Retry</button>');
+    $("status").dataset.path = path;
+  }
+  nextSave();
+}
+$("status").addEventListener("click", e => { if (e.target.matches("[data-retry]")) queueSave($("status").dataset.path); });
+async function refresh() {
+  try { GRAPH = await (await api("/api/graph")).json(); } catch { return; }
+  index();
+  if (!byId.has(state.focus)) state.focus = "root";
+  if (state.selected && !byId.has(state.selected)) {
+    const owner = state.selected.split("#")[0];
+    state.selected = byId.has(owner) ? owner : null;
+  }
+  for (const id of [...state.expanded]) if (!byId.has(id)) state.expanded.delete(id);
+  render();
+  const ed = $("editor");
+  if (state.editing && ed && document.activeElement === ed) return; // never yank text from under the cursor
+  renderPanel();
+}
+function editSource(note, fn) {
+  const src = draft.has(note.path) ? draft.get(note.path) : note.source;
+  const next = fn(src.split("\n")).join("\n");
+  draft.set(note.path, next);
+  byId.get(note.id).source = next; // show it now; the server copy replaces it after the save
+  renderPanel(); queueSave(note.path);
+}
+function toggleTask(line, done) {
+  const note = noteOf(byId.get(state.selected));
+  editSource(note, lines => {
+    let l = lines[line - 1];
+    if (done) l = l.replace("- [ ]", "- [x]").replace(/\s*✅\s*\d{4}-\d{2}-\d{2}/, "") + ` ✅ ${today()}`;
+    else l = l.replace(/- \[[xX]\]/, "- [ ]").replace(/\s*✅\s*\d{4}-\d{2}-\d{2}/, "");
+    lines[line - 1] = l; return lines;
+  });
+}
+function addTask(note, text) {
+  editSource(note, lines => {
+    const item = `- [ ] ${text}`;
+    let at = lines.findIndex(l => /^###\s+Tasks\s*$/i.test(l));
+    if (at >= 0) {
+      let end = at + 1;
+      while (end < lines.length && /^\s*- \[/.test(lines[end])) end++;
+      while (end < lines.length && !lines[end].trim() && end === at + 1) end++;
+      let last = at;
+      for (let i = at + 1; i < lines.length && !/^#{2,3}\s/.test(lines[i]); i++) if (/^\s*- \[/.test(lines[i])) last = i;
+      lines.splice(last + 1, 0, item); return lines;
+    }
+    const now = lines.findIndex(l => /^##\s+Now\s*$/i.test(l));
+    let insert = now >= 0 ? lines.findIndex((l, i) => i > now && /^#{2,3}\s/.test(l)) : -1;
+    if (insert < 0) insert = lines.findIndex((l, i) => i > 0 && /^##\s/.test(l));
+    if (insert < 0) insert = lines.length;
+    lines.splice(insert, 0, "### Tasks", item, "");
+    return lines;
+  });
+}
+addEventListener("beforeunload", e => { if (draft.size || saving) { flush(); e.preventDefault(); } });
+
+// ---- search --------------------------------------------------------------
+const q = $("q"), results = $("results");
+let hits = [], active = 0;
+function search() {
+  const term = q.value.trim().toLowerCase();
+  hits = term ? [...byId.values()].filter(n => n.id !== "root" && (n.label + " " + (n.summary || "")).toLowerCase().includes(term)).slice(0, 20) : [];
+  active = 0;
+  results.style.display = hits.length ? "block" : "none";
+  results.innerHTML = hits.map((n, i) => `<button data-id="${esc(n.id)}" class="${i ? "" : "active"}"><span>${esc(n.label)}</span><span>${esc(KIND[n.kind] || "")}</span></button>`).join("");
+}
+function pick(id) { q.value = ""; search(); q.blur(); reveal(id); }
+q.addEventListener("input", search);
+q.addEventListener("keydown", e => {
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+    e.preventDefault(); active = (active + (e.key === "ArrowDown" ? 1 : hits.length - 1)) % (hits.length || 1);
+    [...results.children].forEach((b, i) => b.classList.toggle("active", i === active));
+  }
+  if (e.key === "Enter" && hits[active]) pick(hits[active].id);
+  if (e.key === "Escape") { q.value = ""; search(); q.blur(); }
+});
+results.addEventListener("click", e => { const id = e.target.closest("button")?.dataset.id; if (id) pick(id); });
+
+// ---- keys, pan, zoom ------------------------------------------------------
+addEventListener("keydown", e => {
+  const typing = e.target.closest("input, textarea");
+  if ((e.metaKey || e.ctrlKey) && e.key === "s") { e.preventDefault(); flush(); return; }
+  if (e.key === "Escape") { if (state.editing) leaveEdit(); else select(null); return; }
+  if (typing) return;
+  if (e.key === "/") { e.preventDefault(); q.focus(); }
+  if (e.key === "f") autoFit = true;
+  if (e.key === "e" && state.writable && state.selected && noteOf(byId.get(state.selected))?.path) { e.preventDefault(); enterEdit(); }
+  if (e.key === "Enter" && state.selected) setFocus(state.selected);
+  if (e.key === "Backspace") { const f = byId.get(state.focus); if (f.parent) setFocus(f.parent); }
+});
+let pan = null, pinch = null, moved = false;
+const touches = new Map();
+function zoomAt(mx, my, k) {
+  k = Math.min(3, Math.max(0.25, k));
+  view.x = mx - (mx - view.x) * k / view.k; view.y = my - (my - view.y) * k / view.k; view.k = k; applyView();
+}
+svg.addEventListener("pointerdown", ev => {
+  touches.set(ev.pointerId, { x: ev.clientX, y: ev.clientY }); moved = false;
+  if (touches.size === 2) { const [a, b] = [...touches.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), k: view.k }; pan = null; return; }
+  pan = { x: ev.clientX - view.x, y: ev.clientY - view.y, sx: ev.clientX, sy: ev.clientY }; svg.classList.add("dragging");
+});
+addEventListener("pointermove", ev => {
+  if (touches.has(ev.pointerId)) touches.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+  if (pinch && touches.size === 2) {
+    const [a, b] = [...touches.values()]; autoFit = false;
+    zoomAt((a.x + b.x) / 2, (a.y + b.y) / 2, pinch.k * Math.hypot(a.x - b.x, a.y - b.y) / pinch.d);
+  } else if (pan) {
+    if (Math.hypot(ev.clientX - pan.sx, ev.clientY - pan.sy) > 3) moved = true;
+    if (moved) { autoFit = false; view.x = ev.clientX - pan.x; view.y = ev.clientY - pan.y; applyView(); }
+  }
+});
+for (const t of ["pointerup", "pointercancel"]) addEventListener(t, ev => {
+  if (pan && !moved && ev.target === svg && t === "pointerup") select(null);
+  touches.delete(ev.pointerId); if (touches.size < 2) pinch = null; pan = null; svg.classList.remove("dragging");
+});
+svg.addEventListener("dblclick", () => { autoFit = true; });
+svg.addEventListener("wheel", ev => { ev.preventDefault(); autoFit = false; zoomAt(ev.clientX, ev.clientY, view.k * Math.exp(-ev.deltaY * 0.0015)); }, { passive: false });
+addEventListener("resize", () => { autoFit = true; });
+
+// ---- start ---------------------------------------------------------------
+applyView(); setFocus(GRAPH.focus && byId.has(GRAPH.focus) ? GRAPH.focus : "root"); requestAnimationFrame(frame);
+if (location.protocol.startsWith("http"))
+  api("/api/ping").then(r => r.ok && r.json()).then(j => { if (j && j.ok) { state.writable = true; renderPanel(); } }).catch(() => {});
+</script>
+</body>
+</html>

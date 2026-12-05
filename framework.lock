@@ -1,0 +1,29 @@
+{
+  "repository": "https://github.com/Perezmarc/mindvault-framework",
+  "commit": "e7c4456c115a54c28add77505095040f2940771d",
+  "synced": "2026-12-05",
+  "files": [
+    "reference/schema.md",
+    "skills/dump/SKILL.md",
+    "skills/inbox/SKILL.md",
+    "skills/iterate/SKILL.md",
+    "skills/mindmap/SKILL.md",
+    "skills/process-dump/SKILL.md",
+    "skills/review/SKILL.md",
+    "skills/roadmap/SKILL.md",
+    "skills/today/SKILL.md",
+    "templates/area.md",
+    "templates/decision.md",
+    "templates/dump.md",
+    "templates/idea.md",
+    "templates/person.md",
+    "templates/project.md",
+    "templates/resource.md",
+    "tools/build.py",
+    "tools/lint.py",
+    "tools/mindmap.py",
+    "tools/mindmap_server.py",
+    "tools/mindmap_template.html",
+    "tools/vault.py"
+  ]
+}

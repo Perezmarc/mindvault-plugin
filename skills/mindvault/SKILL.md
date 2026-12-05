@@ -17,9 +17,10 @@ Show this menu in the owner's language, short, as a list. Do not save or change 
 | `/inbox` | "mis tareas del vault" | Every open task, ranked |
 | `/roadmap` | "hacia dónde voy" | Big picture and direction per area |
 | `/iterate <topic>` | "vamos a definir X en el vault" | Questions that sharpen one project or idea |
-| `/diagram` | "enséñame el mapa" | Interactive map of your mind |
+| `/mindmap` | "enséñame el mindmap" | Interactive map of your mind |
 | `/review` | "revisión semanal" | Weekly clean-up: close, merge, flag stale notes |
 | `/process-dump` | "procesa el inbox del vault" | Files dumps still waiting (dump does this for you) |
 | `/init` | "crea mi vault" | Set up a new vault |
 
-3. End with one line: nothing is saved unless the owner uses one of these.
+3. List only skills this plugin actually has (check `${CLAUDE_PLUGIN_ROOT}/skills/`): drop rows for missing ones and add a row for any other skill there, from its description.
+4. End with one line: nothing is saved unless the owner uses one of these.

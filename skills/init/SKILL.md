@@ -1,53 +1,52 @@
 ---
 name: init
-description: Use to set up a new mindvault vault (a private Git repo of Markdown notes that the mindvault plugin manages), or to convert an existing mindvault repo into a content-only vault ("set up my vault", "init mindvault", "create my second brain").
+description: Use to set up a new mindvault vault for the mindvault plugin, or to move an existing vault (a mindvault-framework vault or an old mindvault repo) onto the plugin ("set up my vault", "crea mi vault", "init mindvault").
 argument-hint: "[folder]"
 ---
 
 # init: create or adopt a vault
 
-A vault holds only content and two small files: `.mindvault.json` (owner settings) and a minimal `CLAUDE.md`. The rules, skills, templates and tools stay in the plugin, so they update with it. Read the schema first: `${CLAUDE_PLUGIN_ROOT}/reference/schema.md`.
+A plugin vault holds only notes plus `VAULT.md` (owner settings, same format as mindvault-framework) and a one-paragraph `CLAUDE.md` that points to the plugin. The rules, skills, templates and tools come from the plugin. Read `${CLAUDE_PLUGIN_ROOT}/reference/schema.md` first.
 
 ## 1. Pick the folder
 
 - Use the folder the owner named (`$ARGUMENTS`), or the current folder.
-- If it already holds `.mindvault.json`, it is a vault: say so, run `mindvault status`, and stop unless the owner wants to change a setting.
-- **Never put a vault inside the plugin's own repo.** The vault is private content; the plugin repo may become public.
+- Already has `VAULT.md` and no `tools/` folder: it is already a plugin vault. Run `mindvault status` and stop, unless the owner wants to change a setting in `VAULT.md`.
+- Has `tools/`, `templates/`, `.githooks/` or framework skills in `.claude/skills/`: it is a framework vault or an old mindvault repo. Go to step 4.
+- **Never put a vault inside the plugin or framework repository.** Those may be public; a vault is private.
 
 ## 2. Ask for the settings (one message, at most 3 questions)
 
-1. The owner's name (shown in the map and the README).
-2. Their timezone, as an IANA name such as `Europe/Madrid` (dump files are named in it). Guess from context and ask to confirm.
+1. The owner's name.
+2. Their time zone, as an IANA name such as `Europe/Madrid` (dump files are named in it). Guess from context and ask to confirm.
 3. The language they want replies in.
 
 ## 3. Scaffold
 
 ```
 mindvault init --owner "<name>" --timezone "<Area/City>" --language "<language>"
-```
-
-It creates the folders, `.mindvault.json`, `CLAUDE.md`, `README.md`, `.gitignore` and `areas/life-roadmap.md`, and never overwrites an existing file. Then:
-
-```
 mindvault lint
 mindvault build
 ```
 
-## 4. Adopt an old-style mindvault repo (only if it has `tools/`, `templates/` or `.claude/skills/`)
+`init` creates the folders, `VAULT.md`, `CLAUDE.md`, `README.md`, `.gitignore` and `areas/life-roadmap.md`, and never overwrites an existing file. Then go to step 5.
 
-Those came from the time the framework lived inside each vault. The plugin replaces them.
+## 4. Move an existing vault onto the plugin
 
-1. Keep every note in `inbox/ journal/ areas/ projects/ people/ ideas/ resources/ archive/` untouched.
-2. List what would go: `tools/`, `templates/`, the framework skills in `.claude/skills/`, and the old schema in `CLAUDE.md`. Ask the owner before removing anything. Move any rule that is specific to this owner into the `## Local preferences` section of the new `CLAUDE.md`.
-3. After the owner says yes: `git rm -r` those paths, replace `CLAUDE.md` with `${CLAUDE_PLUGIN_ROOT}/templates/vault/CLAUDE.md` (fill in the owner's name and keep their local preferences), then run step 3.
+Notes stay exactly as they are; both setups use the same layout and note types. Only the framework copies go.
+
+1. List what would be removed: `tools/`, `templates/`, `.githooks/`, `.mindvault/framework.txt`, `.mindvault/upstream.lock`, every `.claude/skills/<name>` that is not `my-*`, `.claude/settings.json` if it only holds the framework hook, and the framework `CLAUDE.md`. Also the `upstream` git remote and `core.hooksPath`. Ask the owner before removing anything.
+2. If there is no `VAULT.md` (an old mindvault repo), create it with step 2's questions; move any owner-specific rule from the old `CLAUDE.md` into its `## Vault rules`.
+3. After the owner says yes: `git rm -r` those paths, `git remote remove upstream`, `git config --unset core.hooksPath`, then copy `${CLAUDE_PLUGIN_ROOT}/templates/vault/CLAUDE.md` to `CLAUDE.md` (replace `{{owner}}`). Run `mindvault init` (it only adds what is missing), `mindvault lint`, `mindvault build`.
+4. To go back to the framework later: in the vault, `git remote add upstream https://github.com/Perezmarc/mindvault-framework` and follow the framework README ("Create a vault"); `VAULT.md` and the notes carry over.
 
 ## 5. Git
 
-- No repo yet: `git init`, commit as `structure: init mindvault vault`. Suggest a **private** remote (for example a private GitHub repo named `<name>-vault`) and push only once the owner gives the remote; never create a public one.
-- Existing repo: commit as `structure: adopt mindvault plugin` and push.
+- No repo yet: `git init`, commit as `structure: init mindvault vault`. Ask the owner for an empty **private** remote and push only once they give it; never create a public one.
+- Existing repo: commit as `structure: move vault to the mindvault plugin` and push.
 
 ## 6. Reply (owner's language, short)
 
 - Where the vault is, and that it is private.
-- How to use it: "dump: ..." to save anything, "today", "inbox", "roadmap", "review", "diagram".
+- How to use it: `/mindump <text>` or "te lo dicto: ..." to save anything; `/mindvault` for the menu.
 - On other devices: install the plugin once (`/plugin marketplace add Perezmarc/mindvault-plugin`, `/plugin install mindvault@mindvault`) and open the vault folder.

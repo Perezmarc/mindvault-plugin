@@ -1,11 +1,12 @@
 ---
 name: today
-description: Use when the owner explicitly asks for what to do today from their mindvault ("today", "qué hago hoy según mi vault", "priorities"). Writes views/today.md with at most 3 priorities, then pushes. Never writes to the vault from ordinary conversation.
+description: Use when the owner explicitly asks what to do today from their mindvault ("today", "qué hago hoy según mi vault", "my vault priorities"). Writes views/today.md with at most 3 priorities, then pushes. Never writes to the vault from ordinary conversation.
 ---
+<!-- Generated from mindvault-framework (e7c4456) by scripts/sync_framework.py. Edit the skill in the framework, not here. -->
 
 # today: at most three priorities
 
-1. Work from the vault root (the folder with `.mindvault.json`). If the SessionStart hook did not report a pull, `git pull --rebase`. Then `mindvault build` so `views/tasks.md` and `views/waiting.md` are current.
+1. `git pull --rebase`, then `mindvault build` so `views/tasks.md` and `views/waiting.md` are current.
 2. Read `INDEX.md`, `views/tasks.md` and `views/waiting.md`. Open a project or area note only when you need context to choose.
 3. Pick **at most 3** priorities, scoring in this order:
    1. Due today or overdue (`📅`).
