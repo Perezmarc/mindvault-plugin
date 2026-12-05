@@ -2,7 +2,7 @@
 name: process-dump
 description: Files the raw dumps in the vault inbox/ into notes. Run it only right after the dump skill, or when the owner explicitly asks to process their vault inbox ("procesa el inbox del vault", "process my vault dumps"). Never trigger it from ordinary conversation.
 ---
-<!-- Generated from mindvault-framework (e7c4456) by scripts/sync_framework.py. Edit the skill in the framework, not here. -->
+<!-- Generated from mindvault-framework (70e1cb5) by scripts/sync_framework.py. Edit the skill in the framework, not here. -->
 
 # process-dump: turn raw dumps into structured, deduplicated notes
 

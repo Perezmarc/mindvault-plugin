@@ -2,7 +2,7 @@
 name: inbox
 description: Use when the owner explicitly asks for their mindvault task list ranked by priority ("inbox del vault", "my vault tasks", "backlog del vault"). Writes views/inbox.md with every open task in tiers, then pushes. Filing raw dumps is `process-dump`; picking today's 3 is `today`. Never writes to the vault from ordinary conversation.
 ---
-<!-- Generated from mindvault-framework (e7c4456) by scripts/sync_framework.py. Edit the skill in the framework, not here. -->
+<!-- Generated from mindvault-framework (70e1cb5) by scripts/sync_framework.py. Edit the skill in the framework, not here. -->
 
 # inbox: every open task, ranked
 

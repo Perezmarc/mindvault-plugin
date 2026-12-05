@@ -232,7 +232,7 @@ Skills run only on an explicit vault request: the owner invokes the skill, or sa
 - `review`: weekly review and vault health (`.claude/skills/review/SKILL.md`)
 - `roadmap`: big-picture vision and direction per area, written to `views/roadmap.md` (`.claude/skills/roadmap/SKILL.md`). Direction lives in `areas/life-roadmap` (overall) and a `**Direction:**` line in each area's `## Context`.
 - `iterate`: go deeper on one initiative through rounds of questions, starting from the goal of the iteration (`.claude/skills/iterate/SKILL.md`)
-- `mindmap`: build `views/mindmap.html`, an interactive map from broad areas down to tasks; `--serve` makes it editable, with each save linted, built, committed and pushed (`.claude/skills/mindmap/SKILL.md`)
+- `mindmap`: build `views/mindmap.html`, an interactive map from broad areas down to tasks; `--serve` makes it editable, with each save linted, built, committed and pushed; `--export` shares one branch as HTML (`.claude/skills/mindmap/SKILL.md`)
 
 ## Style
 
@@ -245,9 +245,10 @@ Skills run only on an explicit vault request: the owner invokes the skill, or sa
 
 Newest first.
 
+- 2026-12-05: `mindmap --export <note>` writes one branch as a self-contained HTML page to share (no notes outside the branch, no `## Log`; `--no-text` for titles and open items only). The skill publishes it as an artifact when it can.
 - 2026-12-05: Skill `diagram` renamed to `mindmap`: `tools/mindmap.py`, `tools/mindmap_server.py`, `tools/mindmap_template.html`, `views/mindmap.html`. Vaults delete the old `views/diagram.html`.
 - 2026-12-05: Skills trigger only on explicit vault requests; `dump` never saves ordinary conversation and asks when unsure.
-- 2026-12-03: `mindmap` redesigned as a minimal mind map; `python3 tools/mindmap.py --serve` (`tools/mindmap_server.py`) edits notes from the map, and every save runs the after-change protocol and commits as `edit:`.
+- 2026-12-03: `diagram` redesigned as a minimal mind map; `python3 tools/diagram.py --serve` (`tools/diagram_server.py`) edits notes from the map, and every save runs the after-change protocol and commits as `edit:`.
 - 2026-12-03: `iterate` starts by setting the goal of the iteration (launch, unblock next steps, clean up assumed solutions, or other), adds an "Assumed solutions" gap, and stops when the goal is reached.
-- 2026-12-03: v2, framework and vaults. This repository becomes the public framework (no notes); each person's vault is a private repository with the framework as `upstream`. Added `VAULT.md`, `.mindvault/framework.txt`, `tools/upstream.py` (sync, check, init, framework-check), `.githooks/pre-push`, `.claude/settings.json`. Skills: `dump` now captures and then always runs `process-dump`; added `process-dump`, `inbox`, `roadmap` (with `views/roadmap.md` and a `**Direction:**` line per area), `iterate`, and `mindmap` (`tools/mindmap.py`, `views/mindmap.html`, built by `tools/build.py`).
+- 2026-12-03: v2, framework and vaults. This repository becomes the public framework (no notes); each person's vault is a private repository with the framework as `upstream`. Added `VAULT.md`, `.mindvault/framework.txt`, `tools/upstream.py` (sync, check, init, framework-check), `.githooks/pre-push`, `.claude/settings.json`. Skills: `dump` now captures and then always runs `process-dump`; added `process-dump`, `inbox`, `roadmap` (with `views/roadmap.md` and a `**Direction:**` line per area), `iterate`, and `diagram` (`tools/diagram.py`, `views/diagram.html`, built by `tools/build.py`).
 - 2026-12-03: v1. Layers (raw, knowledge, derived, system, archive); typed notes; PARA folders plus `people/` and `ideas/`; derived `views/`; skills `dump`, `today`, `review`.

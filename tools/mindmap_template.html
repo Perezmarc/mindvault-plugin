@@ -351,7 +351,7 @@ function reveal(id) {
 function renderCrumbs() {
   const chain = [...ancestors(byId.get(state.focus)), byId.get(state.focus)];
   $("crumbs").innerHTML = chain.map((n, i) => (i ? '<span class="sep">/</span>' : "") +
-    `<button data-id="${esc(n.id)}">${esc(n.id === "root" ? "Mind" : n.label)}</button>`).join("");
+    `<button data-id="${esc(n.id)}">${esc(n.id === "root" && !GRAPH.shared ? "Mind" : n.label)}</button>`).join("");
 }
 $("crumbs").addEventListener("click", e => { const id = e.target.closest("button")?.dataset.id; if (id) setFocus(id); });
 
@@ -438,7 +438,7 @@ function renderPanel() {
   }
   if (!state.editing && n.path === undefined && n.children.length && !ITEMS.has(n.kind))
     body += `<div class="children">${n.children.map(c => `<button data-id="${esc(c.id)}"><span>${esc(c.label)}</span><span>${esc(KIND[c.kind] || "")}</span></button>`).join("")}</div>`;
-  if (!state.writable && note?.path && !state.editing)
+  if (!GRAPH.shared && !state.writable && note?.path && !state.editing)
     body += `<p class="readonly">Read-only copy. To edit, run <code>python3 tools/mindmap.py --serve</code> in the vault.</p>`;
   panel.innerHTML = head + `<div class="panel-body">${body}</div>`;
   if (state.editing && note) {
@@ -654,7 +654,8 @@ addEventListener("resize", () => { autoFit = true; });
 
 // ---- start ---------------------------------------------------------------
 applyView(); setFocus(GRAPH.focus && byId.has(GRAPH.focus) ? GRAPH.focus : "root"); requestAnimationFrame(frame);
-if (location.protocol.startsWith("http"))
+if (GRAPH.shared) document.title = byId.get("root").label;
+else if (location.protocol.startsWith("http"))
   api("/api/ping").then(r => r.ok && r.json()).then(j => { if (j && j.ok) { state.writable = true; renderPanel(); } }).catch(() => {});
 </script>
 </body>
