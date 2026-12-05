@@ -1,6 +1,6 @@
 ---
 name: inbox
-description: Use when the owner asks for their full task list ranked by priority ("inbox", "my tasks", "what's pending", "prioritized list", "backlog"). Writes views/inbox.md with every open task in tiers, then pushes. Filing raw dumps is `process-dump`; picking today's 3 is `today`.
+description: Use when the owner explicitly asks for their mindvault task list ranked by priority ("inbox del vault", "my vault tasks", "backlog"). Writes views/inbox.md with every open task in tiers, then pushes. Filing raw dumps is `process-dump`; picking today's 3 is `today`. Never writes to the vault from ordinary conversation.
 ---
 
 # inbox: every open task, ranked

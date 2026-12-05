@@ -1,6 +1,6 @@
 ---
 name: process-dump
-description: Files every raw dump waiting in a mindvault inbox/ into the knowledge layer (projects, areas, people, ideas, resources) without duplicates, then pushes. The dump skill always runs it after capturing; use directly when the owner asks to process or file the inbox ("process dumps", "process inbox", "procesa el inbox").
+description: Files the raw dumps in a mindvault inbox/ into notes. Run it only right after the dump skill, or when the owner explicitly asks to process their vault inbox ("procesa el inbox del vault", "process my vault dumps"). Never trigger it from ordinary conversation.
 ---
 
 # process-dump: turn raw dumps into structure

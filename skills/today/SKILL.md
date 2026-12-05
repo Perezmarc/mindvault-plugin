@@ -1,6 +1,6 @@
 ---
 name: today
-description: Use when the owner asks what to do today, for their priorities, or for their daily brief ("what should I do today", "today", "priorities"). Writes views/today.md with at most 3 priorities, then pushes.
+description: Use when the owner explicitly asks for what to do today from their mindvault ("today", "qué hago hoy según mi vault", "priorities"). Writes views/today.md with at most 3 priorities, then pushes. Never writes to the vault from ordinary conversation.
 ---
 
 # today: at most three priorities

@@ -1,6 +1,6 @@
 ---
 name: diagram
-description: Use when the owner wants to see or navigate their whole mind visually ("diagram", "mind map", "show me the map", "graph", "visualize my vault"). Builds views/diagram.html, an interactive graph from broad areas down to single tasks, then shares it.
+description: Use when the owner explicitly asks see their mindvault as a map ("diagram", "mind map", "visualize my vault"). Builds views/diagram.html, an interactive graph from broad areas down to single tasks, then shares it. Never writes to the vault from ordinary conversation.
 ---
 
 # diagram: an interactive map of the owner's mind

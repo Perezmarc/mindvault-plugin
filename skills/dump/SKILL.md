@@ -1,12 +1,18 @@
 ---
 name: dump
-description: Use when the owner drops thoughts, tasks, ideas, worries or decisions into their mindvault, in any language and however messy ("dump", "note this", "save this", "apunta esto", a long voice transcript). Saves the text verbatim to inbox/, pushes, then always runs process-dump to file it.
+description: Saves text to the owner's mindvault ONLY when they explicitly ask for it: they invoke /mindvault:dump, or they say they are dictating to or saving in their vault ("te lo dicto", "te dicto", "para mi vault", "mi mind vault", "guárdalo en el vault", "dump"). Never use it for ordinary conversation, questions or requests, even when they contain tasks or ideas. Saves verbatim to inbox/, then runs process-dump.
 argument-hint: "[your thoughts]"
 ---
 
 # dump: capture first, then file it
 
 `dump` is the one skill the owner normally calls. It saves the raw text first, so nothing is lost even if the session dies, and then **always** runs `process-dump` to file it in the right notes. The rules are in the schema: `${CLAUDE_PLUGIN_ROOT}/reference/schema.md`.
+
+## 0. Only when asked
+
+Run this skill only when the owner clearly wants something saved in their vault: they called `/mindvault:dump`, or they said they are dictating to it or saving to it ("te lo dicto", "te dicto que...", "apúntalo en mi vault", "mi mind vault", "dump: ..."). Voice transcripts may write "vault" as "volt" or "bolt": treat those the same.
+
+Everything else is ordinary conversation, even if it mentions tasks, ideas or worries: answer it and save nothing. If it is unclear whether the owner wants it saved, ask once ("¿Lo guardo en tu vault?") and save only on a yes.
 
 ## 1. Be in the vault
 

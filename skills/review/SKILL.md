@@ -1,6 +1,6 @@
 ---
 name: review
-description: Use for the owner's weekly review or when they ask to tidy, clean up or health-check the vault ("weekly review", "review", "clean up the vault"). Closes finished work, merges duplicates, surfaces stale items, writes views/week.md.
+description: Use when the owner explicitly asks for a weekly review or a clean-up of their mindvault ("weekly review", "revisa el vault"). Closes finished work, merges duplicates, surfaces stale items, writes views/week.md. Never writes to the vault from ordinary conversation.
 ---
 
 # review: weekly review and vault health

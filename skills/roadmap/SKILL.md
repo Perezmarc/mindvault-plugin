@@ -1,6 +1,6 @@
 ---
 name: roadmap
-description: Use when the owner asks about the big picture, their vision, direction or where things are heading ("roadmap", "big picture", "where am I going", "vision", "hacia dónde vamos"). Synthesizes direction per area into views/roadmap.md, flags misalignment, then pushes.
+description: Use when the owner explicitly asks for the big picture from their mindvault: vision, direction, where things are heading ("roadmap", "hacia dónde vamos"). Synthesizes direction per area into views/roadmap.md, flags misalignment, then pushes. Never writes to the vault from ordinary conversation.
 ---
 
 # roadmap: the big picture and where it is heading
