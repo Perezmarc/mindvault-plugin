@@ -1,7 +1,7 @@
 {
   "name": "mindvault",
   "displayName": "Mindvault",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "The mindvault framework packaged as a Claude Code plugin: a second brain in a private Git repo of Markdown notes. Dump thoughts in any language; Claude files them into typed, deduplicated notes and keeps your tasks, priorities and roadmap current.",
   "author": {
     "name": "Marc Perez",

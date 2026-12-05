@@ -29,7 +29,7 @@ mindvault lint
 mindvault build
 ```
 
-`init` creates the folders, `VAULT.md`, `CLAUDE.md`, `README.md`, `.gitignore` and `areas/life-roadmap.md`, and never overwrites an existing file. Then go to step 5.
+`init` creates the folders, `VAULT.md`, `CLAUDE.md`, `README.md`, `.gitignore`, `.claude/settings.json` (declares the plugin, so cloud and phone sessions on the vault load it) and `areas/life-roadmap.md`, and never overwrites an existing file. Then go to step 5.
 
 ## 4. Move an existing vault onto the plugin
 
@@ -49,4 +49,5 @@ Notes stay exactly as they are; both setups use the same layout and note types. 
 
 - Where the vault is, and that it is private.
 - How to use it: `/mindump <text>` or "te lo dicto: ..." to save anything; `/mindvault` for the menu.
-- On other devices: install the plugin once (`/plugin marketplace add Perezmarc/mindvault-plugin`, `/plugin install mindvault@mindvault`) and open the vault folder.
+- On other computers: install the plugin once (`/plugin marketplace add Perezmarc/mindvault-plugin`, `/plugin install mindvault@mindvault`) and open the vault folder.
+- On the phone: create a Claude project and connect it to the vault repo; `.claude/settings.json` loads the plugin in its sessions, with nothing to install.

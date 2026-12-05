@@ -1,0 +1,13 @@
+{
+  "extraKnownMarketplaces": {
+    "mindvault": {
+      "source": {
+        "source": "github",
+        "repo": "Perezmarc/mindvault-plugin"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "mindvault@mindvault": true
+  }
+}
